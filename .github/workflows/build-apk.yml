@@ -10,55 +10,92 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout repository
+      - name: Baixar código do repositório
         uses: actions/checkout@v4
 
-      - name: Setup Node.js
+      - name: Configurar Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: '20'
 
-      - name: Setup Java
-        uses: actions/setup-java@v5
+      - name: Configurar Java 21
+        uses: actions/setup-java@v4
         with:
-          distribution: "temurin"
-          java-version: "21"
+          distribution: 'temurin'
+          java-version: '21'
 
-      - name: Prepare webDir (www)
+      - name: Instalar dependências
+        run: |
+          npm install
+          npm install @capacitor/core @capacitor/cli @capacitor/android
+
+      - name: Preparar pasta web (www)
         run: |
           mkdir -p www
-          if [ -f index.html ]; then
-            cp index.html www/index.html
-          fi
+          cp index.html www/index.html
 
-      - name: Install dependencies
+      - name: Adicionar ou sincronizar Android
         run: |
-          if [ -f package.json ]; then
-            npm install
-          fi
-          npm install --no-save @capacitor/cli @capacitor/android @capacitor/core
-
-      - name: Sync Android platform
-        run: |
-          if [ ! -d android ]; then
+          if [ ! -d "android" ]; then
             npx cap add android
           fi
           npx cap sync android
 
-      - name: Fix ProGuard for Gradle 9
+      - name: Injetar permissões no AndroidManifest.xml
         run: |
-          FILE="node_modules/@capacitor/android/capacitor/build.gradle"
-          if [ -f "$FILE" ]; then
-            sed -i "s/proguard-android\.txt/proguard-android-optimize.txt/g" "$FILE"
-          fi
+          python3 - <<'EOF'
+          import os
 
-      - name: Build Debug APK
+          manifest_path = "android/app/src/main/AndroidManifest.xml"
+          if not os.path.exists(manifest_path):
+              raise FileNotFoundError(f"Arquivo não encontrado: {manifest_path}")
+
+          with open(manifest_path, "r", encoding="utf-8") as f:
+              content = f.read()
+
+          permissions = [
+              '    <uses-permission android:name="android.permission.INTERNET" />',
+              '    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />',
+              '    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />',
+              '    <uses-permission android:name="android.permission.CAMERA" />',
+              '    <uses-permission android:name="android.permission.RECORD_AUDIO" />',
+              '    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />',
+              '    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />',
+              '    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />',
+              '    <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />',
+              '    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />',
+              '    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29" />',
+              '    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />',
+              '    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />',
+              '    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CAMERA" />',
+              '    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />',
+              '    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />',
+              '    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />',
+              '    <uses-permission android:name="android.permission.WAKE_LOCK" />',
+              '    <uses-feature android:name="android.hardware.camera" android:required="false" />',
+              '    <uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />',
+              '    <uses-feature android:name="android.hardware.microphone" android:required="false" />',
+          ]
+
+          to_add = [p for p in permissions if p.strip() not in content]
+          if to_add:
+              block = "\n".join(to_add) + "\n"
+              content = content.replace("</manifest>", block + "</manifest>")
+              with open(manifest_path, "w", encoding="utf-8") as f:
+                  f.write(content)
+              print(f"Adicionadas {len(to_add)} linhas ao AndroidManifest.xml.")
+          else:
+              print("Todas as permissões já estavam presentes.")
+          EOF
+
+      - name: Compilar APK Debug
         run: |
           cd android
+          chmod +x gradlew
           ./gradlew assembleDebug
 
-      - name: Upload APK
+      - name: Publicar APK como artefato
         uses: actions/upload-artifact@v4
         with:
-          name: gerencia-life-debug-apk
+          name: gerenciamento-life-debug-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
