@@ -25,10 +25,19 @@ jobs:
           java-version: "21"
 
       - name: Install dependencies
-        run: npm install
+        run: |
+          if [ -f package.json ]; then
+            npm install
+          fi
+          npm install --no-save @capacitor/cli @capacitor/android @capacitor/core
 
-      - name: Add Android platform and sync
-        run: npx cap sync android
+      - name: Sync Android platform
+        run: |
+          if [ ! -d android ]; then
+            npx cap add android
+          fi
+          npx cap copy android
+          npx cap sync android
 
       - name: Fix ProGuard for Gradle 9
         run: |
