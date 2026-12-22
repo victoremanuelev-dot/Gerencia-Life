@@ -508,6 +508,11 @@
         <button onclick="resetarMissaoCompleta()" class="w-full py-2 rounded-xl bg-rose-500/25 border border-rose-400/40 text-rose-200 text-xs font-bold">🗑️ Deletar Dados & Começar do Zero</button>
       </div>
       <div class="card p-4 space-y-2">
+        <div class="text-xs font-bold">🔗 URL da API (/exec)</div>
+        <input id="cfgApiUrl" type="url" class="field" placeholder="https://script.google.com/macros/s/.../exec" />
+        <button onclick="salvarApiUrlConfig()" class="w-full py-2 rounded-xl bg-sky-500/25 border border-sky-400/40 text-xs font-bold">Salvar URL /exec</button>
+      </div>
+      <div class="card p-4 space-y-2">
         <div class="text-xs font-bold">⚙️ Parâmetros Dinâmicos (Editáveis)</div>
         <div class="grid grid-cols-2 gap-2">
           <div><label class="text-[10px]" style="color:var(--muted)">Cenário ativo</label><select id="cfgCenario" class="field"><option id="optCenA" value="A">A — Recesso</option><option id="optCenB" value="B">B — Escola</option></select></div>
@@ -618,10 +623,12 @@
   </nav>
 
   <script>
+    const DEFAULT_API_URL = "https://script.google.com/macros/s/AKfycbzg7_TG3e5lLtP2g6Tv0DNnKhs0troHg2SvEoaNRDSaBbL59xqEi3dE3y4_7hkwKuJcaQ/exec";
+    window.META_BR_API_URL = window.META_BR_API_URL || DEFAULT_API_URL;
     window.META_BR_ENV = {
       isAppsScript: !!(window.google && google.script && google.script.run),
       isCapacitor: !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()),
-      apiUrl: window.META_BR_API_URL || ""
+      apiUrl: window.META_BR_API_URL
     };
 
     const STORAGE_KEY = "metaBrStateV45";
@@ -631,7 +638,7 @@
     let telaContextoBase64 = "";
 
     let config = {
-      nomeApp: "Meta Brasil 2027", appIconEmoji: "🇧🇷", appLogoDataUrl: "",
+      nomeApp: "Meta Brasil 2027", appIconEmoji: "🇧🇷", appLogoDataUrl: "", apiUrl: DEFAULT_API_URL,
       nomeLivre: "Livre p/ Brasil", nomeObj1: "🎫 Passagem", nomeObj2: "✈️ Viagem",
       nomeCenA: "A — Recesso", nomeCenB: "B — Escola", metaPassagem: 1375.00, metaGlobal: 2796.50, reservaPCX: 300.00,
       dataPassagem: "2027-02-08", dataViagem: "2027-04-08", cenario: "A", metaDiaAlvo: 45.00, metaDiaMin: 15.00, cotaFixaSem: 231.25,
@@ -653,6 +660,42 @@
       { label: "-£8 Gasolina", nucleo: "PCX", cat: "Combustível", tipo: "Saída", valor: 8, desc: "Gasolina" }
     ];
 
+    function getApiUrl() {
+      return (localStorage.getItem("gl_api_url") || config.apiUrl || window.META_BR_API_URL || DEFAULT_API_URL).trim();
+    }
+    function setApiUrl(url) {
+      const limpo = String(url || "").trim() || DEFAULT_API_URL;
+      config.apiUrl = limpo;
+      window.META_BR_API_URL = limpo;
+      window.META_BR_ENV.apiUrl = limpo;
+      localStorage.setItem("gl_api_url", limpo);
+      salvarLocal();
+    }
+    function salvarApiUrlConfig() {
+      const inp = document.getElementById("cfgApiUrl");
+      setApiUrl(inp ? inp.value : DEFAULT_API_URL);
+      mostrarToast("URL /exec salva!");
+      sincronizarPlanilhaAgora();
+    }
+    function chamarBackend(fnName, args = [], payloadObj = {}) {
+      return new Promise((resolve, reject) => {
+        if (window.META_BR_ENV.isAppsScript && google.script?.run?.[fnName]) {
+          google.script.run.withSuccessHandler(resolve).withFailureHandler(reject)[fnName](...args);
+          return;
+        }
+        const url = getApiUrl();
+        if (!url) return reject(new Error("URL /exec não configurada"));
+        fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ acao: fnName, args, ...payloadObj })
+        })
+          .then(r => r.json())
+          .then(resolve)
+          .catch(reject);
+      });
+    }
+
     const hojeISO = () => {
       const n = new Date();
       return `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, "0")}-${String(n.getDate()).padStart(2, "0")}`;
@@ -668,32 +711,23 @@
       reader.onload = () => {
         const dataUrl = reader.result;
         const dataISO = hojeISO();
-        if (window.META_BR_ENV.isAppsScript) {
+        if (window.META_BR_ENV.isAppsScript || getApiUrl()) {
           mostrarToast(`Enviando ${tipo} para o Drive...`);
-          google.script.run
-            .withSuccessHandler((res) => {
+          chamarBackend("uploadMidiaDrive", [dataUrl, file.name, file.type, dataISO], { tipo, nome: file.name, mimeType: file.type, dataUrl, dataISO })
+            .then(res => {
               if (res?.url) {
                 const reg = calDiary[dataISO] || adaptarLinhaDiarioBD(dataISO, { dataISO });
                 const chave = tipo === "video" ? "videosLinks" : "fotosLinks";
                 if (chave === "videosLinks" || tipo === "foto") reg[chave] = [...(reg[chave] || []), res.url];
                 calDiary[dataISO] = reg;
                 salvarLocal();
-                google.script.run.salvarDiarioBD(montarPayloadDiarioBD(reg));
+                chamarBackend("salvarDiarioBD", [montarPayloadDiarioBD(reg)], { registro: montarPayloadDiarioBD(reg) }).catch(() => {});
                 const callout = document.getElementById("gCallout");
                 if (callout) callout.textContent = `${tipo} salvo no Drive!`;
                 mostrarToast(`${tipo} salvo no Drive!`);
               }
             })
-            .withFailureHandler(() => mostrarToast("Falha ao enviar mídia.", true))
-            .uploadMidiaDrive(dataUrl, file.name, file.type, dataISO);
-          return;
-        }
-        if (window.META_BR_ENV.apiUrl) {
-          fetch(window.META_BR_ENV.apiUrl, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ acao: "uploadMidia", tipo, nome: file.name, mimeType: file.type, dataUrl, dataISO })
-          }).then(() => mostrarToast(`${tipo} enviado!`)).catch(() => mostrarToast("Erro ao enviar mídia.", true));
+            .catch(() => mostrarToast("Falha ao enviar mídia.", true));
         } else {
           mostrarToast(`${tipo} selecionado: ${file.name}`);
         }
@@ -819,15 +853,44 @@
     }
 
     function sincronizarPlanilhaAgora() {
-      salvarLocal(); const badge = document.getElementById("statusBadge");
-      if (window.META_BR_ENV.isAppsScript) {
-        badge.textContent = "● Sync...";
-        google.script.run.withSuccessHandler(mapa => {
-          if (mapa && typeof mapa === "object") Object.entries(mapa).forEach(([iso, reg]) => { const n = normalizarDataISO(iso); calDiary[n] = { ...(calDiary[n] || {}), ...adaptarLinhaDiarioBD(n, reg) }; });
-          salvarLocal(); atualizarTela(); AgendaModulo.iniciar(calDiary); badge.textContent = "● Online"; mostrarToast("Diario_BD sincronizado!");
-        }).withFailureHandler(err => { badge.textContent = "● Erro"; mostrarToast("Erro: " + (err.message || err), true); }).lerDiarioBD();
-        google.script.run.withSuccessHandler(res => { if (res?.taxa) { config.cambioBrl = Number(res.taxa); document.getElementById("rateTime").textContent = res.ok ? "Ao vivo" : "Fallback"; atualizarTela(); } }).obterCotacaoGBP_BRL();
-      } else { mostrarToast("Modo local."); }
+      salvarLocal();
+      const badge = document.getElementById("statusBadge");
+      const temBridge = window.META_BR_ENV.isAppsScript || !!getApiUrl();
+      if (!temBridge) {
+        badge.textContent = "● Local";
+        mostrarToast("Modo local.");
+        return;
+      }
+      badge.textContent = "● Sync...";
+      chamarBackend("lerDiarioBD", [], {})
+        .then(mapa => {
+          const origem = (mapa && typeof mapa === "object" && mapa.dados) ? mapa.dados : mapa;
+          if (origem && typeof origem === "object") {
+            Object.entries(origem).forEach(([iso, reg]) => {
+              const n = normalizarDataISO(iso);
+              calDiary[n] = { ...(calDiary[n] || {}), ...adaptarLinhaDiarioBD(n, reg) };
+            });
+          }
+          salvarLocal();
+          atualizarTela();
+          AgendaModulo.iniciar(calDiary);
+          badge.textContent = "● Online";
+          mostrarToast("Diario_BD sincronizado!");
+        })
+        .catch(err => {
+          badge.textContent = "● Erro";
+          mostrarToast("Erro: " + (err.message || err), true);
+        });
+
+      chamarBackend("obterCotacaoGBP_BRL", [], {})
+        .then(res => {
+          if (res?.taxa) {
+            config.cambioBrl = Number(res.taxa);
+            document.getElementById("rateTime").textContent = res.ok ? "Ao vivo" : "Fallback";
+            atualizarTela();
+          }
+        })
+        .catch(() => {});
     }
 
     function daysUntil(iso) { return Math.max(1, Math.ceil((new Date(iso + "T00:00:00") - new Date(hojeISO() + "T00:00:00")) / 86400000)); }
@@ -904,8 +967,8 @@
       if (!titulo) return;
       const novaMeta = parseFloat(prompt("Valor alvo da nova missão (£):", String(config.metaGlobal || 2000))) || config.metaGlobal;
       config.nomeApp = titulo.trim(); config.metaGlobal = novaMeta;
-      if (window.META_BR_ENV.isAppsScript && typeof google.script.run.criarNovaPlanilhaMissao === "function") {
-        google.script.run.criarNovaPlanilhaMissao(config.nomeApp, true);
+      if (window.META_BR_ENV.isAppsScript || getApiUrl()) {
+        chamarBackend("criarNovaPlanilhaMissao", [config.nomeApp, true], { nomeApp: config.nomeApp, arquivar: true }).catch(() => {});
       }
       salvarLocal(); atualizarTela(); preencherConfigInputs(); mostrarToast("Nova missão configurada!");
     }
@@ -924,20 +987,24 @@
       const file = e.target.files[0]; if (!file) return; mostrarToast("Lendo print com IA e salvando no Drive...");
       const reader = new FileReader(); reader.onload = function() {
         const b64 = reader.result, hoje = hojeISO();
-        if (window.META_BR_ENV.isAppsScript) {
-          google.script.run.withSuccessHandler(up => { if (up?.url) { const reg = calDiary[hoje] || adaptarLinhaDiarioBD(hoje, {}); reg.fotosLinks = [...(reg.fotosLinks || []), up.url]; calDiary[hoje] = reg; salvarLocal(); document.getElementById("printDriveStatus").textContent = "✅ Print salvo no Google Drive!"; } }).uploadMidiaDrive(b64, `print_deliveroo_${hoje}_${Date.now()}.jpg`, file.type || "image/jpeg", hoje);
-          google.script.run.withSuccessHandler(res => {
-            if (!res?.ok) return mostrarToast(res?.erro || "Erro ao ler print", true);
-            const existentes = (calDiary[hoje]?.ordensDetalhes || []).map(o => `${o.id || ""}_${o.hora || ""}_${Number(o.valor || 0).toFixed(2)}`);
-            ordensTemp = (res.ordens || []).map(o => ({ ...o, dup: existentes.includes(`${o.id || ""}_${o.hora || ""}_${Number(o.valor || 0).toFixed(2)}`) }));
-            document.getElementById("printList").innerHTML = ordensTemp.length ? ordensTemp.map((o, i) => `<label class="row-item"><span><input type="checkbox" id="ordChk_${i}" ${o.dup ? "" : "checked"} /> ${o.hora || "--:--"} • £${Number(o.valor || 0).toFixed(2)} ${o.milhas ? "• " + o.milhas + "mi" : ""}</span><span class="text-[10px] font-bold ${o.dup ? "text-amber-400" : "text-emerald-400"}">${o.dup ? "⚠️ Repetida" : "Nova"}</span></label>`).join("") : `<div class="opacity-75">Nenhuma corrida identificada.</div>`;
-            document.getElementById("modalPrint").classList.add("active");
-          }).analisarPrintDeliverooIA(b64, file.type || "image/jpeg", hoje);
+        if (window.META_BR_ENV.isAppsScript || getApiUrl()) {
+          chamarBackend("uploadMidiaDrive", [b64, `print_deliveroo_${hoje}_${Date.now()}.jpg`, file.type || "image/jpeg", hoje], { tipo: "foto", dataUrl: b64, dataISO: hoje })
+            .then(up => { if (up?.url) { const reg = calDiary[hoje] || adaptarLinhaDiarioBD(hoje, {}); reg.fotosLinks = [...(reg.fotosLinks || []), up.url]; calDiary[hoje] = reg; salvarLocal(); document.getElementById("printDriveStatus").textContent = "✅ Print salvo no Google Drive!"; } })
+            .catch(() => {});
+          chamarBackend("analisarPrintDeliverooIA", [b64, file.type || "image/jpeg", hoje], { dataUrl: b64, mimeType: file.type || "image/jpeg", dataISO: hoje })
+            .then(res => {
+              if (!res?.ok) return mostrarToast(res?.erro || "Erro ao ler print", true);
+              const existentes = (calDiary[hoje]?.ordensDetalhes || []).map(o => `${o.id || ""}_${o.hora || ""}_${Number(o.valor || 0).toFixed(2)}`);
+              ordensTemp = (res.ordens || []).map(o => ({ ...o, dup: existentes.includes(`${o.id || ""}_${o.hora || ""}_${Number(o.valor || 0).toFixed(2)}`) }));
+              document.getElementById("printList").innerHTML = ordensTemp.length ? ordensTemp.map((o, i) => `<label class="row-item"><span><input type="checkbox" id="ordChk_${i}" ${o.dup ? "" : "checked"} /> ${o.hora || "--:--"} • £${Number(o.valor || 0).toFixed(2)} ${o.milhas ? "• " + o.milhas + "mi" : ""}</span><span class="text-[10px] font-bold ${o.dup ? "text-amber-400" : "text-emerald-400"}">${o.dup ? "⚠️ Repetida" : "Nova"}</span></label>`).join("") : `<div class="opacity-75">Nenhuma corrida identificada.</div>`;
+              document.getElementById("modalPrint").classList.add("active");
+            })
+            .catch(() => mostrarToast("Erro ao analisar print.", true));
         }
       }; reader.readAsDataURL(file); e.target.value = "";
     }
-    function confirmarOrdensIA() { const hoje = hojeISO(), reg = calDiary[hoje] || adaptarLinhaDiarioBD(hoje, {}); let addCount = 0; ordensTemp.forEach((o, i) => { if (document.getElementById("ordChk_" + i)?.checked) { reg.deliveroo = Number(reg.deliveroo || 0) + Number(o.valor || 0); reg.gorjeta = Number(reg.gorjeta || 0) + Number(o.gorjeta || 0); reg.milhasDelivery = Number(reg.milhasDelivery || 0) + Number(o.milhas || 0); reg.delivQtd = Number(reg.delivQtd || 0) + 1; reg.ordensDetalhes = [...(reg.ordensDetalhes || []), o]; addCount++; } }); reg.status = "Realizado"; calDiary[hoje] = reg; salvarLocal(); atualizarTela(); fecharModal("modalPrint"); if (window.META_BR_ENV.isAppsScript) google.script.run.salvarDiarioBD(montarPayloadDiarioBD(reg)); mostrarToast(`${addCount} corrida(s) adicionada(s)!`); }
-    function salvarMilhasHoje() { const hoje = hojeISO(), reg = calDiary[hoje] || adaptarLinhaDiarioBD(hoje, {}); reg.milhasDelivery = Number(document.getElementById("inpMilhasDelPCX").value || 0); reg.milhasPcxTotal = Number(document.getElementById("inpMilhasTotPCX").value || 0); reg.milhasPessoais = Math.max(0, Number((reg.milhasPcxTotal - reg.milhasDelivery).toFixed(2))); calDiary[hoje] = reg; salvarLocal(); renderPCX(); atualizarTela(); if (window.META_BR_ENV.isAppsScript) google.script.run.salvarDiarioBD(montarPayloadDiarioBD(reg)); mostrarToast("Milhas salvas!"); }
+    function confirmarOrdensIA() { const hoje = hojeISO(), reg = calDiary[hoje] || adaptarLinhaDiarioBD(hoje, {}); let addCount = 0; ordensTemp.forEach((o, i) => { if (document.getElementById("ordChk_" + i)?.checked) { reg.deliveroo = Number(reg.deliveroo || 0) + Number(o.valor || 0); reg.gorjeta = Number(reg.gorjeta || 0) + Number(o.gorjeta || 0); reg.milhasDelivery = Number(reg.milhasDelivery || 0) + Number(o.milhas || 0); reg.delivQtd = Number(reg.delivQtd || 0) + 1; reg.ordensDetalhes = [...(reg.ordensDetalhes || []), o]; addCount++; } }); reg.status = "Realizado"; calDiary[hoje] = reg; salvarLocal(); atualizarTela(); fecharModal("modalPrint"); if (window.META_BR_ENV.isAppsScript || getApiUrl()) chamarBackend("salvarDiarioBD", [montarPayloadDiarioBD(reg)], { registro: montarPayloadDiarioBD(reg) }).catch(() => {}); mostrarToast(`${addCount} corrida(s) adicionada(s)!`); }
+    function salvarMilhasHoje() { const hoje = hojeISO(), reg = calDiary[hoje] || adaptarLinhaDiarioBD(hoje, {}); reg.milhasDelivery = Number(document.getElementById("inpMilhasDelPCX").value || 0); reg.milhasPcxTotal = Number(document.getElementById("inpMilhasTotPCX").value || 0); reg.milhasPessoais = Math.max(0, Number((reg.milhasPcxTotal - reg.milhasDelivery).toFixed(2))); calDiary[hoje] = reg; salvarLocal(); renderPCX(); atualizarTela(); if (window.META_BR_ENV.isAppsScript || getApiUrl()) chamarBackend("salvarDiarioBD", [montarPayloadDiarioBD(reg)], { registro: montarPayloadDiarioBD(reg) }).catch(() => {}); mostrarToast("Milhas salvas!"); }
 
     function irAba(nome) { document.querySelectorAll(".tab-page").forEach(s => s.classList.remove("active")); document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active")); document.getElementById("tab-" + nome)?.classList.add("active"); document.querySelector(`.nav-btn[data-tab="${nome}"]`)?.classList.add("active"); if (nome === "calendario") AgendaModulo.renderizar(); if (nome === "pcx") renderPCX(); }
     function setTheme(t) { config.tema = t; aplicarTema(t); salvarLocal(); }
@@ -960,7 +1027,7 @@
     function lancarFixa(i) { const f = fixas[i]; if (f) lancarRapido("Casa", "Fixa", "Saída", f.valor, f.nome); }
     function removerFixa(i) { fixas.splice(i, 1); renderFixas(); salvarLocal(); }
 
-    function registrarLancamentoEmTudo(item) { const itemNorm = { ...item, data: normalizarDataISO(item.data || hojeISO()), valor: Number(item.valor || 0) }; lancamentos.unshift(itemNorm); const d = calDiary[itemNorm.data] || adaptarLinhaDiarioBD(itemNorm.data, { dataISO: itemNorm.data }); if (itemNorm.tipo === "Entrada") { d.status = "Realizado"; const cat = (itemNorm.categoria || "").toLowerCase(); if (cat.includes("escola") || itemNorm.nucleo === "Escola") d.escola = Number(d.escola || 0) + itemNorm.valor; else if (cat.includes("gorjeta")) d.gorjeta = Number(d.gorjeta || 0) + itemNorm.valor; else { d.deliveroo = Number(d.deliveroo || 0) + itemNorm.valor; d.delivQtd = Number(d.delivQtd || 0) + 1; } } calDiary[itemNorm.data] = d; salvarLocal(); atualizarTela(); AgendaModulo.iniciar(calDiary); if (window.META_BR_ENV.isAppsScript) google.script.run.lancarESincronizar(itemNorm); mostrarToast(`+${fmtGBP(itemNorm.valor, true)} salvo!`); }
+    function registrarLancamentoEmTudo(item) { const itemNorm = { ...item, data: normalizarDataISO(item.data || hojeISO()), valor: Number(item.valor || 0) }; lancamentos.unshift(itemNorm); const d = calDiary[itemNorm.data] || adaptarLinhaDiarioBD(itemNorm.data, { dataISO: itemNorm.data }); if (itemNorm.tipo === "Entrada") { d.status = "Realizado"; const cat = (itemNorm.categoria || "").toLowerCase(); if (cat.includes("escola") || itemNorm.nucleo === "Escola") d.escola = Number(d.escola || 0) + itemNorm.valor; else if (cat.includes("gorjeta")) d.gorjeta = Number(d.gorjeta || 0) + itemNorm.valor; else { d.deliveroo = Number(d.deliveroo || 0) + itemNorm.valor; d.delivQtd = Number(d.delivQtd || 0) + 1; } } calDiary[itemNorm.data] = d; salvarLocal(); atualizarTela(); AgendaModulo.iniciar(calDiary); if (window.META_BR_ENV.isAppsScript || getApiUrl()) chamarBackend("lancarESincronizar", [itemNorm], { lancamento: itemNorm }).catch(() => {}); mostrarToast(`+${fmtGBP(itemNorm.valor, true)} salvo!`); }
     function lancarRapido(nucleo, categoria, tipo, valor, descricao) { registrarLancamentoEmTudo({ data: hojeISO(), nucleo, categoria, tipo, valor: Number(valor), descricao }); }
     function salvarLancamentoForm() { const data = normalizarDataISO(document.getElementById("inpData").value || hojeISO()), tipo = document.getElementById("inpTipo").value, nucleo = document.getElementById("inpNucleo").value, categoria = document.getElementById("inpCategoria").value || "Geral", valor = parseFloat(document.getElementById("inpValor").value) || 0, descricao = document.getElementById("inpDesc").value || categoria; if (valor <= 0) return mostrarToast("Informe um valor.", true); registrarLancamentoEmTudo({ data, nucleo, categoria, tipo, valor, descricao }); document.getElementById("inpValor").value = ""; document.getElementById("inpDesc").value = ""; irAba("inicio"); }
     function abrirExtrato(filtro) { filtroExtratoAtual = filtro; document.getElementById("extratoTitulo").textContent = `Extrato • ${filtro}`; const lista = lancamentos.map((l, idx) => ({ ...l, data: normalizarDataISO(l.data), idx })).filter(l => filtro === "Todos" || l.tipo === filtro); document.getElementById("extratoLista").innerHTML = lista.length ? lista.map(l => `<div class="flex items-center justify-between p-2 rounded-xl bg-black/15 border border-white/10"><div><div class="font-bold">${l.descricao || l.categoria}</div><div class="text-[10px] opacity-70">${l.data} • ${l.nucleo}</div></div><div class="flex items-center gap-2"><strong class="${l.tipo === 'Entrada' ? 'text-emerald-400' : 'text-rose-400'}">${l.tipo === 'Entrada' ? '+' : '-'}${fmtGBP(l.valor, true)}</strong><button onclick="excluirLancamentoItem(${l.idx}, '${filtro}')" class="px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 text-[10px]">🗑️</button></div></div>`).join("") : `<div class="opacity-70">Sem lançamentos.</div>`; document.getElementById("modalExtrato").classList.add("active"); }
@@ -987,6 +1054,7 @@
     }
 
     function preencherConfigInputs() {
+      document.getElementById("cfgApiUrl").value = getApiUrl();
       document.getElementById("cfgNomeApp").value = config.nomeApp || "Meta Brasil 2027"; document.getElementById("cfgNomeLivre").value = config.nomeLivre || "Livre p/ Brasil";
       document.getElementById("cfgNomeObj1").value = config.nomeObj1 || "🎫 Passagem"; document.getElementById("cfgNomeObj2").value = config.nomeObj2 || "✈️ Viagem";
       document.getElementById("cfgNomeCenA").value = config.nomeCenA || "A — Recesso"; document.getElementById("cfgNomeCenB").value = config.nomeCenB || "B — Escola";
@@ -1107,40 +1175,26 @@
         const u = new SpeechSynthesisUtterance(limpo);
         u.lang = "pt-BR";
         falandoAgora = true;
-        u.onend = () => { falandoAgora = false; if (liveAtivo && gMicAtivo) iniciarLoopEscuta(); };
-        u.onerror = () => { falandoAgora = false; if (liveAtivo && gMicAtivo) iniciarLoopEscuta(); };
+        u.onend = u.onerror = () => { falandoAgora = false; if (liveAtivo && gMicAtivo) iniciarLoopEscuta(); };
         window.speechSynthesis.speak(u);
       };
-
-      if (!usarElevenLabsAtivo()) {
-        fallbackNativo("");
-        return;
-      }
-
+      if (!usarElevenLabsAtivo()) return fallbackNativo("");
       const voiceId = (localStorage.getItem("gl_eleven_voice_id") || "").trim();
       const elevenKey = (localStorage.getItem("gl_eleven_api_key") || "").trim();
-
-      if (!voiceId) { fallbackNativo("Voice ID vazio nas Configs."); return; }
-      if (!window.META_BR_ENV.isAppsScript) { fallbackNativo("Fora do Apps Script."); return; }
-
-      google.script.run
-        .withSuccessHandler((res) => {
+      if (!voiceId) return fallbackNativo("Voice ID vazio nas Configs.");
+      if (!window.META_BR_ENV.isAppsScript && !getApiUrl()) return fallbackNativo("Sem URL /exec.");
+      chamarBackend("falarComElevenLabs", [txt, voiceId, elevenKey], { texto: txt, voiceId, elevenKey })
+        .then(res => {
           const b64 = res && (res.base64 || res.audioBase64);
           if (res && res.ok && b64) {
             if (audioElevenAtual) audioElevenAtual.pause();
             audioElevenAtual = new Audio(`data:${res.mimeType || "audio/mpeg"};base64,${b64}`);
             falandoAgora = true;
-            audioElevenAtual.onended = audioElevenAtual.onerror = () => {
-              falandoAgora = false;
-              if (liveAtivo && gMicAtivo) iniciarLoopEscuta();
-            };
-            audioElevenAtual.play().catch(() => fallbackNativo("Navegador bloqueou o áudio (autoplay)."));
-          } else {
-            fallbackNativo((res && (res.erro || res.motivo)) || "Resposta sem áudio.");
-          }
+            audioElevenAtual.onended = audioElevenAtual.onerror = () => { falandoAgora = false; if (liveAtivo && gMicAtivo) iniciarLoopEscuta(); };
+            audioElevenAtual.play().catch(() => fallbackNativo("Navegador bloqueou o áudio."));
+          } else fallbackNativo((res && (res.erro || res.motivo)) || "Resposta sem áudio.");
         })
-        .withFailureHandler((err) => fallbackNativo((err && err.message) || "Falha no Apps Script."))
-        .falarComElevenLabs(txt, voiceId, elevenKey);
+        .catch(err => fallbackNativo((err && err.message) || "Falha no backend."));
     }
 
     function iniciarLive() { const SR = window.SpeechRecognition || window.webkitSpeechRecognition; liveAtivo = true; ligarAuroraAudio(); if (!SR) return; iniciarLoopEscuta(); }
@@ -1164,26 +1218,20 @@
         pcxMilhas: pcxData.milhasAtual || 0
       };
 
-      if (window.META_BR_ENV.isAppsScript && !telaContextoBase64) {
-        google.script.run
-          .withSuccessHandler((res) => {
-            if (res && res.ok) {
-              if (callout) callout.textContent = res.resposta;
-              if (replyEl) replyEl.textContent = res.resposta;
-              chatHistorico.push({ role: "model", text: res.resposta });
-              falarTexto(res.resposta);
-            } else {
-              const msg = res?.erro || "Não entendi, pode repetir?";
-              if (callout) callout.textContent = msg;
-              if (replyEl) replyEl.textContent = msg;
-            }
+      if ((window.META_BR_ENV.isAppsScript || getApiUrl()) && !telaContextoBase64) {
+        chamarBackend("consultarCoachGeminiLive", [q, contextoTela, key], { pergunta: q, contexto: contextoTela, apiKey: key })
+          .then(res => {
+            const msg = res?.ok ? res.resposta : (res?.erro || "Não entendi, pode repetir?");
+            if (callout) callout.textContent = msg;
+            if (replyEl) replyEl.textContent = msg;
+            chatHistorico.push({ role: "model", text: msg });
+            if (res?.ok) falarTexto(msg);
           })
-          .withFailureHandler(() => {
+          .catch(() => {
             const msg = "Erro ao conectar com o Coach na planilha.";
             if (callout) callout.textContent = msg;
             if (replyEl) replyEl.textContent = msg;
-          })
-          .consultarCoachGeminiLive(q, contextoTela, key);
+          });
         return;
       }
 
@@ -1229,7 +1277,7 @@
       function selecionar(d) { diaAtual = d; const item = garantirDia(d), ext = extratoDoDia(item.dataISO), somaTurnos = Number(item.escola||0)+Number(item.deliveroo||0)+Number(item.gorjeta||0), verde = (item.status === "Realizado" || somaTurnos > 0 || ext.some(l => l.tipo === "Entrada")); document.getElementById("agPanel").classList.toggle("realizado", verde); document.getElementById("agPanelTitle").textContent = `Diário • ${pad(d)}/${pad(mesRef+1)}/${anoRef}`; document.getElementById("agPanelBadge").textContent = verde ? "Realizado" : item.status; document.getElementById("agPanelTotal").textContent = `Total: ${horasOn ? item.horas + " • " : ""}${fmtGBP(somaTurnos, true)}`; document.getElementById("agPanelFrase").textContent = item.frase || FRASES_MOTIVACIONAIS[0]; document.getElementById("agRowEscola").textContent = fmtGBP(item.escola || 0, true); document.getElementById("agRowDeliv").textContent = fmtGBP(item.deliveroo || 0, true); document.getElementById("agRowMilhas").textContent = `${Number(item.milhasDelivery||0).toFixed(1)} / ${Number(item.milhasPcxTotal||0).toFixed(1)} / ${Number(item.milhasPessoais||0).toFixed(1)} mi`; document.getElementById("agPanelClima").textContent = `Clima: ${item.clima || "Seco"}`; document.getElementById("agPanelNota").textContent = item.nota ? `📝 ${item.nota}` : ""; document.getElementById("agPanelExtrato").innerHTML = ext.map(l => `<div class="ag-row"><span>${l.descricao||l.categoria}</span><strong>${fmtGBP(l.valor, true)}</strong></div>`).join(""); document.getElementById("agPillReal").classList.toggle("active", verde); document.getElementById("agPillPrev").classList.toggle("active", !verde && item.status === "Previsão"); document.getElementById("agPillFolg").classList.toggle("active", !verde && item.status === "Folga"); const img = document.getElementById("agThumbImg"), ico = document.getElementById("agThumbIcon"); img.style.display = item.foto ? "block" : "none"; ico.style.display = item.foto ? "none" : "block"; if (item.foto) img.src = item.foto; renderMidiasEm("agPanelMedia", item); renderizar(); }
       function recalcularTurnos() { const hE = diffHoras(document.getElementById("agEscIni").value, document.getElementById("agEscFim").value), hD = diffHoras(document.getElementById("agDelIni").value, document.getElementById("agDelFim").value); document.getElementById("agEscSub").textContent = fmtGBP(calcTurno(document.getElementById("agEscModo").value, document.getElementById("agEscTaxa").value, document.getElementById("agEscQtd").value, hE), true); document.getElementById("agDelSub").textContent = fmtGBP(calcTurno(document.getElementById("agDelModo").value, document.getElementById("agDelTaxa").value, document.getElementById("agDelQtd").value, hD), true); if (hE + hD > 0) document.getElementById("agInpHoras").value = (hE + hD).toFixed(1) + "h"; }
       function atualizarEstadoGravacaoUI() { ["agBtnRecPanel", "agBtnRecModal"].forEach(id => { const el = document.getElementById(id); if (!el) return; el.classList.toggle("recording", gravandoAudio); el.textContent = gravandoAudio ? "⏹️ Parar" : "🎙️ Voz"; }); }
-      function enviarBase64DriveSeAtivo(base64, nome, mime, iso, tipoLista) { if (modoMidiaAtual() !== "drive" || !window.META_BR_ENV.isAppsScript) return; google.script.run.withSuccessHandler(up => { if (!up?.url) return; const reg = calDiary[iso] || adaptarLinhaDiarioBD(iso, { dataISO: iso }); const chave = tipoLista === "video" ? "videosLinks" : tipoLista === "audio" ? "audiosLinks" : "fotosLinks"; reg[chave] = [...(reg[chave] || []), up.url]; calDiary[iso] = reg; salvarLocal(); google.script.run.salvarDiarioBD(montarPayloadDiarioBD(reg)); }).uploadMidiaDrive(base64, nome, mime, iso); }
+      function enviarBase64DriveSeAtivo(base64, nome, mime, iso, tipoLista) { if (modoMidiaAtual() !== "drive" || (!window.META_BR_ENV.isAppsScript && !getApiUrl())) return; chamarBackend("uploadMidiaDrive", [base64, nome, mime, iso], { tipo: tipoLista, nome, mimeType: mime, dataUrl: base64, dataISO: iso }).then(up => { if (!up?.url) return; const reg = calDiary[iso] || adaptarLinhaDiarioBD(iso, { dataISO: iso }); const chave = tipoLista === "video" ? "videosLinks" : tipoLista === "audio" ? "audiosLinks" : "fotosLinks"; reg[chave] = [...(reg[chave] || []), up.url]; calDiary[iso] = reg; salvarLocal(); chamarBackend("salvarDiarioBD", [montarPayloadDiarioBD(reg)], { registro: montarPayloadDiarioBD(reg) }).catch(() => {}); }).catch(() => {}); }
       async function alternarGravacaoAudio() { if (!gravandoAudio) { try { const stream = await navigator.mediaDevices.getUserMedia({ audio: true }); audioChunks = []; mediaRecorder = new MediaRecorder(stream); mediaRecorder.ondataavailable = e => audioChunks.push(e.data); mediaRecorder.onstop = async () => { stream.getTracks().forEach(t => t.stop()); const blob = new Blob(audioChunks, { type: "audio/webm" }); const item = garantirDia(diaAtual), id = `${item.dataISO}-audio-${Date.now()}`; await MediaStore.put(id, "audio", blob); item.midias.push({ id, kind: "audio" }); if (modoMidiaAtual() === "drive") { const reader = new FileReader(); reader.onload = () => enviarBase64DriveSeAtivo(reader.result, `${id}.webm`, "audio/webm", item.dataISO, "audio"); reader.readAsDataURL(blob); } enviarParaPlanilha(); selecionar(diaAtual); }; mediaRecorder.start(); gravandoAudio = true; atualizarEstadoGravacaoUI(); mostrarToast("Gravando voz..."); } catch (e) { mostrarToast("Permita o microfone.", true); } } else { mediaRecorder?.stop(); gravandoAudio = false; atualizarEstadoGravacaoUI(); } }
       function abrirVideo() { document.getElementById("agVideoInput")?.click(); }
       function configurarVideo() { const inp = document.getElementById("agVideoInput"); if (!inp) return; inp.onchange = async e => { const file = e.target.files[0]; if (!file) return; const item = garantirDia(diaAtual), id = `${item.dataISO}-video-${Date.now()}`; await MediaStore.put(id, "video", file); item.midias.push({ id, kind: "video" }); if (modoMidiaAtual() === "drive") { const reader = new FileReader(); reader.onload = () => enviarBase64DriveSeAtivo(reader.result, file.name || `${id}.mp4`, file.type || "video/mp4", item.dataISO, "video"); reader.readAsDataURL(file); } enviarParaPlanilha(); selecionar(diaAtual); e.target.value = ""; }; }
@@ -1250,12 +1298,14 @@
       function toggleHoras() { horasOn = !horasOn; document.getElementById("agHoraState").textContent = horasOn ? "ON" : "OFF"; selecionar(diaAtual); }
       function fecharModal() { document.body.classList.remove("diary-modal-open"); document.getElementById("agModalBg")?.classList.remove("open"); }
       function salvar() { const item = garantirDia(diaAtual); const hE = diffHoras(document.getElementById("agEscIni").value, document.getElementById("agEscFim").value); const hD = diffHoras(document.getElementById("agDelIni").value, document.getElementById("agDelFim").value); item.escolaModo = document.getElementById("agEscModo").value || "fixo"; item.delivModo = document.getElementById("agDelModo").value || "fixo"; item.escolaTaxa = parseFloat(document.getElementById("agEscTaxa").value) || 0; item.delivTaxa = parseFloat(document.getElementById("agDelTaxa").value) || 0; item.escolaQtd = parseFloat(document.getElementById("agEscQtd").value) || 1; item.delivQtd = parseFloat(document.getElementById("agDelQtd").value) || 1; item.escola = item.escolaModo === "fixo" ? item.escolaTaxa : calcTurno(item.escolaModo, item.escolaTaxa, item.escolaQtd, hE); item.deliveroo = item.delivModo === "fixo" ? item.delivTaxa : calcTurno(item.delivModo, item.delivTaxa, item.delivQtd, hD); item.milhasDelivery = parseFloat(document.getElementById("agInpMilhasDel").value) || 0; item.milhasPcxTotal = parseFloat(document.getElementById("agInpMilhasTot").value) || 0; item.milhasPessoais = Math.max(0, Number((item.milhasPcxTotal - item.milhasDelivery).toFixed(2))); item.horas = document.getElementById("agInpHoras").value || "0h"; item.clima = document.getElementById("agInpClima").value || "Seco"; item.gorjeta = parseFloat(document.getElementById("agInpGorjeta").value) || 0; item.nota = document.getElementById("agInpNota").value || ""; if (item.escola > 0 || item.deliveroo > 0 || item.gorjeta > 0) item.status = "Realizado"; enviarParaPlanilha(); fecharModal(); selecionar(diaAtual); atualizarTela(); }
-      function enviarParaPlanilha() { const reg = garantirDia(diaAtual); calDiary[reg.dataISO] = { ...reg }; salvarLocal(); if (window.META_BR_ENV.isAppsScript) google.script.run.salvarDiarioBD(montarPayloadDiarioBD(reg)); }
+      function enviarParaPlanilha() { const reg = garantirDia(diaAtual); calDiary[reg.dataISO] = { ...reg }; salvarLocal(); if (window.META_BR_ENV.isAppsScript || getApiUrl()) { const payload = montarPayloadDiarioBD(reg); chamarBackend("salvarDiarioBD", [payload], { registro: payload }).catch(() => {}); } }
       return { iniciar, renderizar, mudarMes, selecionar, mudarStatus, novaFrase, abrirModal, fecharModal, recalcularTurnos, abrirCamera, abrirVideo, alternarGravacaoAudio, removerMidia, removerFoto, excluirDia, toggleFotos, toggleHoras, salvar, abrirPreviewDia, proximoStory, anteriorStory, fecharPreviewDia };
     })();
 
     document.addEventListener("DOMContentLoaded", () => {
-      carregarLocal(); document.getElementById("inpData").value = hojeISO(); aplicarTema(config.tema || "glass");
+      carregarLocal();
+      window.META_BR_ENV.apiUrl = getApiUrl();
+      document.getElementById("inpData").value = hojeISO(); aplicarTema(config.tema || "glass");
       preencherConfigInputs(); preencherPCXInputs(); configurarFotoPainelPCX(); configurarDockArrastavel(); atualizarTela(); AgendaModulo.iniciar(calDiary); sincronizarPlanilhaAgora();
     });
   </script>
