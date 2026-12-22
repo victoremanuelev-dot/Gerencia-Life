@@ -44,11 +44,7 @@ jobs:
         run: |
           cd android
           chmod +x gradlew
-          for i in 1 2 3; do
-            ./gradlew assembleDebug --no-daemon && break
-            echo "Tentativa $i falhou, aguardando 20s..."
-            sleep 20
-          done
+          ./gradlew assembleDebug --no-daemon
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
