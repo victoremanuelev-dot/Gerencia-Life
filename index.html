@@ -257,4 +257,1139 @@
         <div id="appLogoBox" class="w-10 h-10 rounded-2xl bg-white/10 border border-white/20 flex items-center justify-center text-xl shrink-0 overflow-hidden">🇧🇷</div>
         <div class="min-w-0">
           <h1 id="appTitleTop" class="text-xl font-black tracking-tight truncate">Meta Brasil <span style="color:var(--accent)">2027</span></h1>
-          <p id="fraseTopo" class="text-[11px] 
+          <p id="fraseTopo" class="text-[11px] italic truncate" style="color:var(--muted)">“Cada entrega te aproxima do embarque.”</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="btnModoRua" onclick="toggleModoRua()" class="px-2 py-1.5 rounded-xl text-[11px] font-bold bg-white/10 border border-white/15" title="Modo Rua / Alto Contraste">🛣️</button>
+        <button id="btnEye" onclick="togglePrivacy()" class="px-2.5 py-1.5 rounded-xl text-sm bg-white/10 border border-white/15" title="Ocultar valores altos (>£80)">🙈</button>
+        <div class="flex flex-col items-end">
+          <span id="statusBadge" class="px-2 py-0.5 rounded-full text-[9px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">● Local</span>
+          <button onclick="sincronizarPlanilhaAgora()" class="text-[9px] font-semibold mt-0.5" style="color:var(--accent)">🔄 Sync</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Banner de Conclusão (100%) -->
+    <div id="bannerConclusao100" class="card p-3.5 border-emerald-400/60 hidden space-y-2" style="background:rgba(16,185,129,0.16)">
+      <div class="flex items-center justify-between">
+        <span class="text-xs font-black text-emerald-300">🏆 Missão 100% Concluída!</span>
+        <span id="pctMissaoBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/30 text-emerald-200">100%</span>
+      </div>
+      <p class="text-[11px] opacity-90">Você pode arquivar em PDF, exportar planilha ou abrir a próxima missão.</p>
+      <div class="grid grid-cols-3 gap-1.5">
+        <button onclick="exportarExtratoPDF()" class="py-2 rounded-xl bg-white/15 border border-white/20 text-[11px] font-bold">📄 PDF</button>
+        <button onclick="exportarPlanilhaCSV()" class="py-2 rounded-xl bg-sky-500/25 border border-sky-400/40 text-[11px] font-bold">📊 Planilha</button>
+        <button onclick="abrirFluxoNovaMissao(false)" class="py-2 rounded-xl bg-emerald-400 text-slate-950 text-[11px] font-black">🚀 Nova</button>
+      </div>
+    </div>
+
+    <!-- ABA 1: INÍCIO -->
+    <section id="tab-inicio" class="tab-page active space-y-3">
+      <div class="toggle-pill">
+        <button id="btnModoReal" class="on-green" onclick="setModoSim(false)">● REAL</button>
+        <button id="btnModoSim" onclick="setModoSim(true)">⚡ SIMULAÇÃO</button>
+      </div>
+      <div id="simPanel" class="card p-3.5 space-y-2 border-amber-400/50 hidden" style="background:rgba(245,158,11,0.10)">
+        <div class="text-[11px] font-black text-amber-300 uppercase">Simulação Rápida (não altera a planilha)</div>
+        <label class="text-xs flex justify-between"><span>Deliveroo/dia:</span><strong id="simDailyLbl">£45</strong></label>
+        <input type="range" id="simDaily" min="15" max="120" step="5" value="45" class="w-full accent-amber-400" oninput="atualizarTela()" />
+        <label class="text-xs flex justify-between"><span>Câmbio (£ → R$):</span><strong id="simRateLbl">R$ 7.20</strong></label>
+        <input type="range" id="simRate" min="6.0" max="8.2" step="0.05" value="7.20" class="w-full accent-amber-400" oninput="atualizarTela()" />
+      </div>
+      <div class="card p-4 space-y-2 cursor-pointer" onclick="abrirModalMetaDia()">
+        <div class="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider" style="color:var(--muted)">
+          <span>Meta de Hoje (<span id="todayLabel"></span>) • <span id="cenarioBadge">Cenário A</span></span>
+          <span id="semaforo" class="text-sm">🔴</span>
+        </div>
+        <div id="faltaDia" class="text-3xl font-black tracking-tight">FALTA £45.00</div>
+        <div id="folgaBadge" class="hidden inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">+£0.00 de folga (abate futuros)</div>
+        <div class="flex flex-wrap gap-1.5 text-[11px] font-bold">
+          <span id="estEntregas" class="rua-big px-2.5 py-1 rounded-full bg-white/10 border border-white/15">~9 entregas</span>
+          <span id="estHoras" class="rua-big px-2.5 py-1 rounded-full bg-white/10 border border-white/15">~4.3h mín.</span>
+          <span id="feitoHojePill" class="px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">Feito: £0.00</span>
+        </div>
+        <div class="space-y-1 pt-1">
+          <div class="w-full h-2.5 bg-black/30 rounded-full overflow-hidden relative">
+            <div id="barDia" class="h-full bg-gradient-to-r from-sky-400 to-emerald-400 relative" style="width:0%"></div>
+            <div id="marcaMinima" title="Meta Mínima" class="absolute top-0 bottom-0 w-0.5 bg-white/90" style="left:30%"></div>
+          </div>
+          <div class="flex justify-between text-[9px]" style="color:var(--muted)">
+            <span id="lblMinDia">Mín: £15.00</span>
+            <span id="lblAlvoDia">Alvo: £45.00</span>
+          </div>
+        </div>
+        <div class="text-[10px]" style="color:var(--muted)">Toque p/ Cenários e Rastreador da Semana</div>
+      </div>
+      <div class="grid grid-cols-2 gap-2.5">
+        <div class="card p-3.5">
+          <div class="text-[10px] font-bold uppercase" style="color:var(--muted)">Libra Hoje (£→R$)</div>
+          <div id="rateDisplay" class="text-xl font-black mt-0.5">R$ 7.20</div>
+          <div id="rateTime" class="text-[10px] text-emerald-400">Online</div>
+        </div>
+        <button onclick="abrirExtrato('Todos')" class="card p-3.5 text-left">
+          <div id="lblLivreCard" class="text-[10px] font-bold uppercase" style="color:var(--muted)">Livre p/ Brasil</div>
+          <div id="livreBrasilBRL" class="text-xl font-black text-emerald-400 mt-0.5">R$ 0,00</div>
+          <div id="livreBrasilSub" class="text-[10px]" style="color:var(--muted)">Desc. contas fixas</div>
+        </button>
+      </div>
+      <div class="grid grid-cols-2 gap-2.5">
+        <div class="card p-3 cursor-pointer" onclick="abrirModalViagem()">
+          <div class="flex justify-between text-[10px] font-bold text-amber-400"><span id="lblObj1Card">🎫 Passagem</span><span id="cdPassDias">--d</span></div>
+          <div id="passagemRest" class="text-lg font-black mt-0.5">-£1,375.00</div>
+          <div id="metaPassDia" class="text-[10px]" style="color:var(--muted)">£0.00/dia</div>
+        </div>
+        <div class="card p-3 cursor-pointer" onclick="abrirModalViagem()">
+          <div class="flex justify-between text-[10px] font-bold" style="color:var(--accent)"><span id="lblObj2Card">✈️ Viagem</span><span id="cdViagDias">--d</span></div>
+          <div id="viagemRest" class="text-lg font-black mt-0.5">-£2,796.50</div>
+          <div id="metaGlobDia" class="text-[10px]" style="color:var(--muted)">£0.00/dia</div>
+        </div>
+      </div>
+      <div class="card p-4 space-y-2.5">
+        <button onclick="abrirExtrato('Todos')" class="w-full text-center">
+          <div class="text-[10px] uppercase tracking-widest" style="color:var(--muted)">Saldo Acumulado Real</div>
+          <div id="saldoReal" class="text-3xl font-black mt-0.5">£0.00</div>
+          <div id="saldoBRL" class="text-xs font-bold text-emerald-400">≈ R$ 0,00</div>
+        </button>
+        <div id="graficoResumo"></div>
+        <div class="grid grid-cols-2 gap-2 pt-2 border-t border-white/15">
+          <button onclick="abrirExtrato('Saída')" class="bg-black/15 border border-rose-500/30 rounded-xl p-2 text-left">
+            <div class="text-[10px]" style="color:var(--muted)">📉 Saídas</div>
+            <div id="totalSaidas" class="text-sm font-extrabold text-rose-400">£0.00</div>
+          </button>
+          <button onclick="abrirExtrato('Entrada')" class="bg-black/15 border border-emerald-500/30 rounded-xl p-2 text-left">
+            <div class="text-[10px]" style="color:var(--muted)">📈 Entradas</div>
+            <div id="totalEntradas" class="text-sm font-extrabold text-emerald-400">£0.00</div>
+          </button>
+        </div>
+      </div>
+      <div class="card p-3.5 space-y-2">
+        <div class="flex items-center justify-between text-xs font-bold">
+          <span>⚡ Ações Rápidas & Print IA</span>
+          <button onclick="novaAcaoRapida()" class="text-[10px]" style="color:var(--accent)">+ Criar</button>
+        </div>
+        <div class="grid grid-cols-3 gap-1.5">
+          <button onclick="lancarRapido('Entregas','App','Entrada',4.5,'Entrega rápida')" class="py-2 rounded-xl bg-emerald-500/20 border border-emerald-400/40 text-xs font-black text-emerald-300">+£4.50</button>
+          <button onclick="lancarRapido('Entregas','App','Entrada',6.0,'Entrega rápida')" class="py-2 rounded-xl bg-emerald-500/20 border border-emerald-400/40 text-xs font-black text-emerald-300">+£6.00</button>
+          <button onclick="lancarRapido('Entregas','App','Entrada',9.0,'Entrega rápida')" class="py-2 rounded-xl bg-emerald-500/20 border border-emerald-400/40 text-xs font-black text-emerald-300">+£9.00</button>
+        </div>
+        <div id="listaAcoes" class="flex flex-wrap gap-1.5"></div>
+        <button onclick="document.getElementById('filePrint').click()" class="w-full py-2.5 rounded-xl font-bold text-xs bg-gradient-to-r from-emerald-500 to-teal-600 text-slate-950">📷 Importar Extrato / Print (IA Anti-Duplicidade)</button>
+        <input type="file" id="filePrint" accept="image/*" style="display:none" onchange="handlePrintUpload(event)" />
+      </div>
+      <div class="card p-3.5 space-y-1.5"><div class="text-xs font-bold">🗓️ Resumo Semanal (7 dias)</div><div id="resumoSemanal" class="text-[11px] opacity-90">--</div></div>
+      <div class="card p-3.5 space-y-2"><div class="text-xs font-bold">📊 Gráfico por Núcleo</div><div id="graficoNucleos" class="space-y-1.5 text-[11px]"></div></div>
+      <div class="card p-3.5 space-y-2"><div class="flex items-center justify-between text-xs font-bold"><span>💳 Dívidas Temporárias</span><button onclick="novaDivida()" class="text-[10px]" style="color:var(--accent)">+ Adicionar</button></div><div id="listaDividas" class="space-y-1.5 text-xs"></div></div>
+    </section>
+
+    <!-- ABA 2: DIÁRIO -->
+    <section id="tab-calendario" class="tab-page space-y-3">
+      <div class="card p-3.5">
+        <div class="ag-wrap">
+          <input type="file" id="agCameraInput" accept="image/*" capture="environment" style="display:none;">
+          <input type="file" id="agVideoInput" accept="video/*" capture="environment" style="display:none;">
+          <div class="ag-header">
+            <strong style="font-size:14px;">📖 Diário de Bordo</strong>
+            <div style="display:flex; align-items:center; gap:4px; flex-wrap:wrap;">
+              <button type="button" class="ag-btn-toggle" onclick="AgendaModulo.mudarMes(-1)">◀</button>
+              <span id="agMesAno" style="font-size:11px; font-weight:700; min-width:54px; text-align:center;"></span>
+              <button type="button" class="ag-btn-toggle" onclick="AgendaModulo.mudarMes(1)">▶</button>
+              <button type="button" class="ag-btn-toggle" onclick="AgendaModulo.abrirPreviewDia()">🎬 Preview</button>
+              <button type="button" class="ag-btn-toggle" id="agBtnHoras" onclick="AgendaModulo.toggleHoras()">⏰ <span id="agHoraState">ON</span></button>
+              <button type="button" class="ag-btn-toggle" id="agBtnFotos" onclick="AgendaModulo.toggleFotos()">🖼️ <span id="agFotoState">ON</span></button>
+            </div>
+          </div>
+          <div class="ag-weekdays"><div>Dom</div><div>Seg</div><div>Ter</div><div>Qua</div><div>Qui</div><div>Sex</div><div>Sáb</div></div>
+          <div class="ag-grid" id="agGrid"></div>
+          <div class="ag-legend">
+            <span><i style="background:var(--ag-green)"></i> Realizado (<b id="agCntReal">0</b>)</span>
+            <span><i style="background:var(--ag-muted)"></i> Previsão (<b id="agCntPrev">0</b>)</span>
+            <span><i style="background:#475569"></i> Folga (<b id="agCntFolg">0</b>)</span>
+          </div>
+          <div class="ag-panel" id="agPanel">
+            <div class="ag-panel-head">
+              <div class="ag-thumb" onclick="AgendaModulo.abrirCamera()"><img id="agThumbImg" style="display:none;" alt="Foto"><span id="agThumbIcon" style="font-size:20px;">📷</span></div>
+              <div style="flex:1; min-width:0;">
+                <div style="display:flex; justify-content:space-between; align-items:center;"><strong id="agPanelTitle" style="font-size:14px;">Diário</strong><button type="button" onclick="AgendaModulo.abrirModal()" style="background:none; border:none; color:var(--ag-muted); font-size:16px; cursor:pointer;">⤢</button></div>
+                <span class="ag-badge" id="agPanelBadge">Previsão</span>
+                <div id="agPanelTotal" style="font-size:12px; font-weight:500;">Total: £ 0,00</div>
+                <div id="agPanelFrase" style="font-size:10px; font-style:italic; color:var(--ag-muted); margin-top:2px;"></div>
+              </div>
+            </div>
+            <div class="ag-row" id="agRowEscolaWrap"><span id="agLblEscola" style="color:var(--ag-muted)">Escola</span><strong id="agRowEscola">£ 0,00</strong></div>
+            <div class="ag-row" id="agRowDelivWrap"><span id="agLblDeliv" style="color:var(--ag-muted)">Deliveroo</span><strong id="agRowDeliv">£ 0,00</strong></div>
+            <div class="ag-row"><span style="color:var(--ag-muted)">Milhas (Del / Tot / Pess)</span><strong id="agRowMilhas">0 / 0 / 0 mi</strong></div>
+            <div id="agPanelClima" style="font-size:10px; color:var(--ag-muted); margin-bottom:4px;"></div>
+            <div id="agPanelNota" style="font-size:11px; color:#cbd5e1; margin:4px 0 6px;"></div>
+            <div id="agPanelMedia" class="space-y-1.5 mb-2"></div>
+            <div id="agPanelExtrato" class="space-y-1 text-[11px]"></div>
+            <div class="ag-pills">
+              <button type="button" class="ag-pill" onclick="AgendaModulo.abrirPreviewDia()">🎬 Preview</button>
+              <button type="button" class="ag-pill" id="agPillReal" onclick="AgendaModulo.mudarStatus('Realizado')">Realizado</button>
+              <button type="button" class="ag-pill" id="agPillPrev" onclick="AgendaModulo.mudarStatus('Previsão')">Previsão</button>
+              <button type="button" class="ag-pill" id="agPillFolg" onclick="AgendaModulo.mudarStatus('Folga')">Folga</button>
+              <button type="button" class="ag-pill" onclick="AgendaModulo.abrirCamera()">📸 Foto</button>
+              <button type="button" class="ag-pill" id="agBtnRecPanel" onclick="AgendaModulo.alternarGravacaoAudio()">🎙️ Voz</button>
+              <button type="button" class="ag-pill" onclick="AgendaModulo.abrirVideo()">🎥 Vídeo</button>
+              <button type="button" class="ag-pill danger" onclick="AgendaModulo.excluirDia()">🗑️ Excluir</button>
+            </div>
+          </div>
+
+          <div class="ag-modal-bg" id="agModalBg" onclick="if(event.target===this) AgendaModulo.fecharModal()">
+            <div class="ag-sheet" id="agSheet">
+              <div class="ag-hero"><img id="agHeroImg" style="display:none;" alt="Foto do dia"><span id="agHeroEmpty" style="font-size:12px; color:#94a3b8;">Sem foto registrada neste dia</span><div class="ag-hero-grad"></div><button type="button" class="ag-close" onclick="AgendaModulo.fecharModal()">✕</button></div>
+              <div style="padding:14px;">
+                <strong id="agModalTitle" style="font-size:16px; display:block; margin-bottom:2px;">Diário</strong>
+                <p id="agModalQuote" style="font-size:11px; color:var(--ag-muted); font-style:italic; margin:0 0 8px;"></p>
+                <div class="ag-pills" style="margin-bottom:10px;">
+                  <button type="button" class="ag-pill" onclick="AgendaModulo.mudarStatus('Realizado')">Realizado</button>
+                  <button type="button" class="ag-pill" onclick="AgendaModulo.mudarStatus('Previsão')">Previsão</button>
+                  <button type="button" class="ag-pill" onclick="AgendaModulo.mudarStatus('Folga')">Folga</button>
+                  <button type="button" class="ag-pill" onclick="AgendaModulo.novaFrase()">✨ Nova frase</button>
+                </div>
+                <div id="agBoxTurnos" class="space-y-2 mb-2">
+                  <div class="ag-media-box">
+                    <div class="text-[11px] font-bold mb-1">🏫 Escola</div>
+                    <div class="grid grid-cols-2 gap-1.5"><div class="ag-inp-box" style="margin:0;"><input type="time" id="agEscIni" oninput="AgendaModulo.recalcularTurnos()" /></div><div class="ag-inp-box" style="margin:0;"><input type="time" id="agEscFim" oninput="AgendaModulo.recalcularTurnos()" /></div></div>
+                    <div class="grid grid-cols-3 gap-1.5 mt-1.5"><div class="ag-inp-box" style="margin:0;"><select id="agEscModo" onchange="AgendaModulo.recalcularTurnos()"><option value="fixo">Fixo £</option><option value="hora">£/h</option><option value="unidade">£/un</option></select></div><div class="ag-inp-box" style="margin:0;"><input type="number" step="0.01" id="agEscTaxa" placeholder="Valor" oninput="AgendaModulo.recalcularTurnos()" /></div><div class="ag-inp-box" style="margin:0;"><input type="number" step="0.1" id="agEscQtd" placeholder="Qtd" oninput="AgendaModulo.recalcularTurnos()" /></div></div>
+                    <div class="text-[11px] text-emerald-300 mt-1">Subtotal: <strong id="agEscSub">£0.00</strong></div>
+                  </div>
+                  <div class="ag-media-box">
+                    <div class="text-[11px] font-bold mb-1">🛵 Deliveroo</div>
+                    <div class="grid grid-cols-2 gap-1.5"><div class="ag-inp-box" style="margin:0;"><input type="time" id="agDelIni" oninput="AgendaModulo.recalcularTurnos()" /></div><div class="ag-inp-box" style="margin:0;"><input type="time" id="agDelFim" oninput="AgendaModulo.recalcularTurnos()" /></div></div>
+                    <div class="grid grid-cols-3 gap-1.5 mt-1.5"><div class="ag-inp-box" style="margin:0;"><select id="agDelModo" onchange="AgendaModulo.recalcularTurnos()"><option value="fixo">Fixo £</option><option value="hora">£/h</option><option value="unidade">£/un</option></select></div><div class="ag-inp-box" style="margin:0;"><input type="number" step="0.01" id="agDelTaxa" placeholder="Valor" oninput="AgendaModulo.recalcularTurnos()" /></div><div class="ag-inp-box" style="margin:0;"><input type="number" step="0.1" id="agDelQtd" placeholder="Qtd" oninput="AgendaModulo.recalcularTurnos()" /></div></div>
+                    <div class="text-[11px] text-sky-300 mt-1">Subtotal: <strong id="agDelSub">£0.00</strong></div>
+                  </div>
+                  <div class="grid grid-cols-2 gap-1.5"><div class="ag-inp-box" style="margin:0;"><span style="font-size:10px;color:var(--ag-muted)">Milhas Del</span><input type="number" step="0.1" id="agInpMilhasDel" /></div><div class="ag-inp-box" style="margin:0;"><span style="font-size:10px;color:var(--ag-muted)">PCX Tot</span><input type="number" step="0.1" id="agInpMilhasTot" /></div></div>
+                  <div class="ag-inp-box"><span style="font-size:12px; color:var(--ag-muted); min-width:90px;">Total horas</span><input type="text" id="agInpHoras" /></div>
+                </div>
+                <div class="grid grid-cols-2 gap-1.5"><div class="ag-inp-box"><select id="agInpClima"><option value="Seco">☀️ Seco</option><option value="Chuva">🌧️ Chuva</option><option value="Frio/Vento">💨 Frio/Vento</option></select></div><div class="ag-inp-box"><input type="number" step="0.01" id="agInpGorjeta" placeholder="Gorjeta £" /></div></div>
+                <div class="ag-inp-box"><span style="font-size:12px; color:var(--ag-muted); min-width:75px;">Nota</span><textarea id="agInpNota" rows="2" placeholder="Como foi o dia, rota, zona..."></textarea></div>
+                <div class="ag-media-box space-y-2"><div class="flex items-center justify-between gap-2 flex-wrap"><span class="text-[11px] font-bold">🎙️ Voz & 🎥 Vídeo</span><div class="flex gap-1.5"><button type="button" class="ag-pill" id="agBtnRecModal" onclick="AgendaModulo.alternarGravacaoAudio()">🎙️ Voz</button><button type="button" class="ag-pill" onclick="AgendaModulo.abrirVideo()">🎥 Vídeo</button></div></div><div id="agModalMedia" class="space-y-1.5"></div></div>
+                <div id="agModalExtrato" class="space-y-1 text-[11px] mb-2"></div>
+                <div class="flex gap-2 flex-wrap"><button type="button" class="ag-pill flex-1" onclick="AgendaModulo.abrirCamera()">📸 Foto</button><button type="button" class="ag-pill danger" onclick="AgendaModulo.removerFoto()">Remover foto</button><button type="button" class="ag-pill danger" onclick="AgendaModulo.excluirDia()">🗑️ Apagar</button></div>
+                <button type="button" class="ag-btn-save" onclick="AgendaModulo.salvar()">Salvar Diário do Dia</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ABA 3: LANÇAR -->
+    <section id="tab-lancar" class="tab-page space-y-3">
+      <div class="card p-4 space-y-3">
+        <h2 class="text-sm font-black">➕ Novo Lançamento (Sincroniza com Diário)</h2>
+        <div class="grid grid-cols-2 gap-2"><input id="inpData" type="date" class="field" /><select id="inpTipo" class="field"><option value="Entrada">Entrada</option><option value="Saída">Saída</option></select></div>
+        <div class="grid grid-cols-2 gap-2"><select id="inpNucleo" class="field"><option value="Entregas">Entregas</option><option value="Escola">Escola</option><option value="PCX">PCX</option><option value="Casa">Casa</option><option value="Viagem">Viagem</option></select><select id="inpCategoria" class="field"></select></div>
+        <div class="grid grid-cols-3 gap-1.5"><select id="inpModoLanc" class="field" onchange="recalcularLancForm()"><option value="fixo">Fixo £</option><option value="hora">Por hora £/h</option><option value="unidade">Por unid. £/un</option></select><input id="inpTaxaLanc" type="number" step="0.01" class="field" placeholder="Taxa/Valor" oninput="recalcularLancForm()" /><input id="inpQtdLanc" type="number" step="0.1" class="field" placeholder="Horas/Qtd" oninput="recalcularLancForm()" /></div>
+        <input id="inpValor" type="number" step="0.01" class="field" placeholder="Total (£)" />
+        <input id="inpDesc" type="text" class="field" placeholder="Descrição (ex: Compra mercado, Turno noite)" />
+        <button onclick="salvarLancamentoForm()" class="w-full py-2.5 rounded-xl font-bold text-xs bg-emerald-500 text-slate-950">Salvar Lançamento</button>
+      </div>
+    </section>
+
+    <!-- ABA 4: PCX -->
+    <section id="tab-pcx" class="tab-page space-y-3">
+      <input type="file" id="pcxPainelInput" accept="image/*" capture="environment" style="display:none;">
+      <div id="pcxOleoAlerta" class="card p-3.5 border-amber-400/60 text-xs font-bold"></div>
+      <div class="card p-4 space-y-2">
+        <div class="flex items-center justify-between"><h3 class="text-sm font-black">📍 Milhas de Hoje (Delivery vs PCX)</h3><span id="effMilhaPCX" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-500/20 text-sky-300">£0.00/mi</span></div>
+        <div class="grid grid-cols-3 gap-2 text-center">
+          <div class="p-2 rounded-xl bg-black/20 border border-white/10"><div class="text-[9px]" style="color:var(--muted)">Delivery</div><div id="pcxMDel" class="text-sm font-black text-emerald-400">0.0 mi</div></div>
+          <div class="p-2 rounded-xl bg-black/20 border border-white/10"><div class="text-[9px]" style="color:var(--muted)">PCX Total</div><div id="pcxMTot" class="text-sm font-black text-sky-400">0.0 mi</div></div>
+          <div class="p-2 rounded-xl bg-black/20 border border-white/10"><div class="text-[9px]" style="color:var(--muted)">Pessoal</div><div id="pcxMPess" class="text-sm font-black text-amber-400">0.0 mi</div></div>
+        </div>
+        <div class="grid grid-cols-2 gap-1.5"><input id="inpMilhasDelPCX" type="number" step="0.1" class="field" placeholder="Milhas Delivery" /><input id="inpMilhasTotPCX" type="number" step="0.1" class="field" placeholder="Milhas PCX Total" /></div>
+        <button onclick="salvarMilhasHoje()" class="w-full py-2 rounded-xl bg-sky-500/25 border border-sky-400/40 text-xs font-bold">Salvar Milhas de Hoje</button>
+      </div>
+      <div class="card p-4 space-y-2.5">
+        <h2 class="text-sm font-black">🛵 Identificação & Troca de Óleo</h2>
+        <div class="grid grid-cols-2 gap-2"><div><label class="text-[10px]" style="color:var(--muted)">Modelo</label><input id="pcxModelo" type="text" class="field" /></div><div><label class="text-[10px]" style="color:var(--muted)">Placa</label><input id="pcxPlaca" type="text" class="field" /></div></div>
+        <div class="grid grid-cols-3 gap-2"><div><label class="text-[10px]" style="color:var(--muted)">Milhas atuais</label><input id="pcxMilhasAtual" type="number" class="field" /></div><div><label class="text-[10px]" style="color:var(--muted)">Última troca</label><input id="pcxOleoUltima" type="number" class="field" /></div><div><label class="text-[10px]" style="color:var(--muted)">Intervalo</label><input id="pcxOleoIntervalo" type="number" class="field" /></div></div>
+        <div class="grid grid-cols-2 gap-2"><button onclick="salvarDadosPCX()" class="py-2 rounded-xl bg-sky-500/25 border border-sky-400/40 text-xs font-bold">Salvar PCX</button><button onclick="marcarTrocaOleoAgora()" class="py-2 rounded-xl bg-emerald-500/25 border border-emerald-400/40 text-xs font-bold">🛢️ Troquei óleo</button></div>
+      </div>
+      <div class="card p-4 space-y-2.5">
+        <div class="flex items-center justify-between"><h3 class="text-sm font-black">📸 Foto do Painel (IA lê milhas)</h3><button onclick="abrirFotoPainelPCX()" class="px-3 py-1.5 rounded-xl bg-indigo-500/30 border border-indigo-400/50 text-xs font-bold">📷 Foto painel</button></div>
+        <div id="pcxLeituraStatus" class="text-[11px]" style="color:var(--muted)">Tire uma foto nítida do odômetro.</div>
+        <div class="grid grid-cols-3 gap-2">
+          <div class="p-2 rounded-xl bg-black/20 border border-white/10"><div class="text-[10px]" style="color:var(--muted)">Trecho</div><div id="pcxDeltaTrabalho" class="text-sm font-black text-sky-400">0 mi</div></div>
+          <div class="p-2 rounded-xl bg-black/20 border border-white/10"><div class="text-[10px]" style="color:var(--muted)">Custo/mi</div><div id="pcxCustoMilha" class="text-sm font-black text-amber-400">£0.00</div></div>
+          <div class="p-2 rounded-xl bg-black/20 border border-white/10"><div class="text-[10px]" style="color:var(--muted)">Óleo resta</div><div id="pcxRestanteOleo" class="text-sm font-black text-emerald-400">-- mi</div></div>
+        </div>
+        <div id="pcxHistoricoPainel" class="space-y-1.5 text-xs"></div>
+      </div>
+      <div class="card p-4 space-y-2">
+        <h3 class="text-sm font-black">⛽ Abastecimento</h3>
+        <div class="grid grid-cols-3 gap-1.5"><input id="abastLitros" type="number" step="0.1" class="field" placeholder="Litros" /><input id="abastValor" type="number" step="0.01" class="field" placeholder="£" /><input id="abastPosto" type="text" class="field" placeholder="Posto" /></div>
+        <button onclick="registrarAbastecimento()" class="w-full py-2 rounded-xl bg-amber-500/25 border border-amber-400/40 text-xs font-bold">Registrar (+ Extrato)</button>
+        <div id="pcxAbastResumo" class="text-[11px]" style="color:var(--muted)"></div>
+      </div>
+      <div class="card p-4 space-y-2">
+        <h3 class="text-sm font-black">🛡️ Seguro, MOT & Taxa</h3>
+        <div class="grid grid-cols-3 gap-1.5"><div><label class="text-[9px]" style="color:var(--muted)">Seguro</label><input id="pcxSeguro" type="date" class="field" /></div><div><label class="text-[9px]" style="color:var(--muted)">MOT</label><input id="pcxMot" type="date" class="field" /></div><div><label class="text-[9px]" style="color:var(--muted)">Taxa</label><input id="pcxTaxa" type="date" class="field" /></div></div>
+        <button onclick="salvarDocsPCX()" class="w-full py-2 rounded-xl bg-white/10 border border-white/15 text-xs font-bold">Salvar vencimentos</button>
+        <div id="pcxDocsAlerta" class="text-[11px]"></div>
+      </div>
+      <div class="card p-4 space-y-2"><h3 class="text-sm font-black">🔧 Checklist de Desgaste (milhas)</h3><div id="pcxChecklist" class="space-y-1.5 text-xs"></div></div>
+    </section>
+
+    <!-- ABA 5: CONFIG -->
+    <section id="tab-config" class="tab-page space-y-3">
+      <div class="card p-4 space-y-2.5">
+        <div class="text-xs font-bold">🎨 Temas</div>
+        <div class="grid grid-cols-3 gap-1.5" id="themeButtons">
+          <button class="theme-chip" data-t="glass" onclick="setTheme('glass')">Glass</button>
+          <button class="theme-chip" data-t="azul" onclick="setTheme('azul')">Azul</button>
+          <button class="theme-chip" data-t="escuro" onclick="setTheme('escuro')">Escuro</button>
+          <button class="theme-chip" data-t="noite" onclick="setTheme('noite')">Noite</button>
+          <button class="theme-chip" data-t="dia" onclick="setTheme('dia')">Dia</button>
+          <button class="theme-chip" data-t="ebook" onclick="setTheme('ebook')">E-Ink</button>
+        </div>
+      </div>
+      <div class="card p-4 space-y-2.5">
+        <div class="text-xs font-bold">🖼️ Ícone / Logo do Aplicativo</div>
+        <div class="flex flex-wrap gap-1.5" id="logoPresets">
+          <button class="theme-chip" onclick="setAppIconEmoji('🇧🇷')">🇧🇷</button><button class="theme-chip" onclick="setAppIconEmoji('✈️')">✈️</button><button class="theme-chip" onclick="setAppIconEmoji('🛵')">🛵</button><button class="theme-chip" onclick="setAppIconEmoji('🎯')">🎯</button><button class="theme-chip" onclick="setAppIconEmoji('💎')">💎</button><button class="theme-chip" onclick="setAppIconEmoji('🚀')">🚀</button>
+        </div>
+        <div class="flex gap-2"><button onclick="document.getElementById('fileLogoApp').click()" class="flex-1 py-2 rounded-xl bg-sky-500/25 border border-sky-400/40 text-xs font-bold">📤 Enviar Logo/Imagem</button><button onclick="limparLogoImagem()" class="px-3 py-2 rounded-xl bg-white/10 border border-white/15 text-xs font-bold">Usar Emoji</button></div>
+        <input type="file" id="fileLogoApp" accept="image/*" style="display:none" onchange="handleLogoUpload(event)" />
+      </div>
+      <div class="card p-4 space-y-2">
+        <div class="text-xs font-bold">✏️ Personalizar Nomes & Objetivos</div>
+        <div class="grid grid-cols-2 gap-2">
+          <div><label class="text-[10px]" style="color:var(--muted)">Título do App</label><input id="cfgNomeApp" type="text" class="field" /></div>
+          <div><label class="text-[10px]" style="color:var(--muted)">Rótulo Saldo Livre</label><input id="cfgNomeLivre" type="text" class="field" /></div>
+          <div><label class="text-[10px]" style="color:var(--muted)">Nome Objetivo 1</label><input id="cfgNomeObj1" type="text" class="field" /></div>
+          <div><label class="text-[10px]" style="color:var(--muted)">Nome Objetivo 2</label><input id="cfgNomeObj2" type="text" class="field" /></div>
+          <div><label class="text-[10px]" style="color:var(--muted)">Nome Cenário A</label><input id="cfgNomeCenA" type="text" class="field" /></div>
+          <div><label class="text-[10px]" style="color:var(--muted)">Nome Cenário B</label><input id="cfgNomeCenB" type="text" class="field" /></div>
+        </div>
+        <button onclick="salvarNomes()" class="w-full py-2 rounded-xl bg-emerald-500/25 border border-emerald-400/40 text-xs font-bold">Salvar Nomes</button>
+      </div>
+      <div class="card p-4 space-y-2.5">
+        <div class="flex items-center justify-between"><div class="text-xs font-bold">🏁 Ciclo de Missão, Backup & Planilha</div><span id="cfgStatusMissao" class="text-[10px] font-bold text-sky-300">0%</span></div>
+        <div class="grid grid-cols-2 gap-2"><button onclick="exportarExtratoPDF()" class="py-2 rounded-xl bg-white/10 border border-white/15 text-xs font-bold">📄 Salvar PDF</button><button onclick="exportarPlanilhaCSV()" class="py-2 rounded-xl bg-sky-500/25 border border-sky-400/40 text-xs font-bold">📊 Exportar Planilha</button></div>
+        <div class="grid grid-cols-2 gap-2"><button onclick="exportarBackupJSON()" class="py-2 rounded-xl bg-amber-500/20 border border-amber-400/40 text-xs font-bold">💾 Baixar Backup</button><button onclick="document.getElementById('fileBackupJSON').click()" class="py-2 rounded-xl bg-emerald-500/20 border border-emerald-400/40 text-xs font-bold">♻️ Restaurar Backup</button></div>
+        <input type="file" id="fileBackupJSON" accept=".json,application/json" style="display:none" onchange="restaurarBackupJSON(event)" />
+        <button onclick="abrirFluxoNovaMissao(true)" class="w-full py-2 rounded-xl bg-emerald-500/25 border border-emerald-400/40 text-xs font-bold">✨ Nova Missão Manual (sem esperar 100%)</button>
+        <button onclick="resetarMissaoCompleta()" class="w-full py-2 rounded-xl bg-rose-500/25 border border-rose-400/40 text-rose-200 text-xs font-bold">🗑️ Deletar Dados & Começar do Zero</button>
+      </div>
+      <div class="card p-4 space-y-2">
+        <div class="text-xs font-bold">🔗 URL da API (/exec)</div>
+        <input id="cfgApiUrl" type="url" class="field" placeholder="https://script.google.com/macros/s/.../exec" />
+        <button onclick="salvarApiUrlConfig()" class="w-full py-2 rounded-xl bg-sky-500/25 border border-sky-400/40 text-xs font-bold">Salvar URL /exec</button>
+      </div>
+      <div class="card p-4 space-y-2">
+        <div class="text-xs font-bold">⚙️ Parâmetros Dinâmicos (Editáveis)</div>
+        <div class="grid grid-cols-2 gap-2">
+          <div><label class="text-[10px]" style="color:var(--muted)">Cenário ativo</label><select id="cfgCenario" class="field"><option id="optCenA" value="A">A — Recesso</option><option id="optCenB" value="B">B — Escola</option></select></div>
+          <div><label class="text-[10px]" style="color:var(--muted)">Cota Fixa/sem (£)</label><input id="cfgCotaFixaSem" type="number" step="0.01" class="field" /></div>
+          <div><label class="text-[10px]" style="color:var(--muted)">Meta Dia Alvo (£)</label><input id="cfgMetaDia" type="number" step="0.01" class="field" /></div>
+          <div><label class="text-[10px]" style="color:var(--muted)">Meta Dia Mín (£)</label><input id="cfgMetaMin" type="number" step="0.01" class="field" /></div>
+          <div><label class="text-[10px]" style="color:var(--muted)">Data Objetivo 1</label><input id="cfgDataPass" type="date" class="field" /></div>
+          <div><label class="text-[10px]" style="color:var(--muted)">Data Objetivo 2</label><input id="cfgDataViag" type="date" class="field" /></div>
+        </div>
+        <button onclick="salvarParametros()" class="w-full py-2 rounded-xl bg-sky-500/25 border border-sky-400/40 text-xs font-bold">Salvar Parâmetros</button>
+      </div>
+      <div class="card p-4 space-y-2">
+        <div class="text-xs font-bold">🎯 Metas (£)</div>
+        <div class="grid grid-cols-3 gap-1.5"><div><label class="text-[10px]" style="color:var(--muted)">Objetivo 1</label><input id="cfgMetaPass" type="number" step="0.01" class="field" /></div><div><label class="text-[10px]" style="color:var(--muted)">Objetivo 2</label><input id="cfgMetaGlob" type="number" step="0.01" class="field" /></div><div><label class="text-[10px]" style="color:var(--muted)">Reserva PCX</label><input id="cfgReservaPCX" type="number" step="0.01" class="field" /></div></div>
+        <button onclick="salvarMetas()" class="w-full py-2 rounded-xl bg-sky-500/25 border border-sky-400/40 text-xs font-bold">Salvar Metas</button>
+      </div>
+      <div class="card p-4 space-y-2">
+        <div class="text-xs font-bold">💾 Armazenamento de Mídias</div>
+        <select id="modoMidiaSelect" class="field" onchange="localStorage.setItem('modoMidia', this.value); mostrarToast('Modo de mídia atualizado!');"><option value="drive">Google Drive (Backup e sincronização)</option><option value="local">Celular (IndexedDB — offline)</option></select>
+      </div>
+      <div class="card p-4 space-y-2">
+        <div class="text-xs font-bold">💱 Câmbio GBP → BRL (Manual / Fallback)</div>
+        <div class="flex gap-2"><input id="cfgCambioBrl" type="number" step="0.01" class="field" placeholder="Ex: 7.20" /><button onclick="salvarCambio()" class="px-3 py-2 rounded-xl bg-emerald-500/25 border border-emerald-400/40 text-xs font-bold">Salvar</button></div>
+      </div>
+      <div class="card p-4 space-y-2">
+        <div class="text-xs font-bold">🏷️ Categorias</div>
+        <div class="flex gap-2"><input id="cfgNovaCat" type="text" class="field" placeholder="Nova categoria" /><button onclick="adicionarCategoria()" class="px-3 py-2 rounded-xl bg-emerald-500/25 border border-emerald-400/40 text-xs font-bold">+ Add</button></div>
+        <div id="listaCategorias" class="flex flex-wrap gap-1.5 text-xs"></div>
+      </div>
+      <div class="card p-4 space-y-2">
+        <div class="text-xs font-bold">📌 Despesas Fixas</div>
+        <div class="grid grid-cols-3 gap-1.5"><input id="fixaNome" type="text" class="field col-span-2" placeholder="Ex: Caravan / Seguro" /><input id="fixaValor" type="number" step="0.01" class="field" placeholder="£" /></div>
+        <button onclick="adicionarFixa()" class="w-full py-2 rounded-xl bg-rose-500/25 border border-rose-400/40 text-xs font-bold">+ Adicionar Despesa Fixa</button>
+        <div id="listaFixas" class="space-y-1.5 text-xs"></div>
+      </div>
+      <div class="card p-4 space-y-2">
+        <div class="text-xs font-bold">✦ Gemini API Key (para voz/odômetro)</div>
+        <input id="cfgGeminiKey" type="password" class="field" placeholder="Cole sua chave AIza..." />
+        <div class="flex gap-2"><button onclick="salvarGeminiKey()" class="flex-1 py-2 rounded-xl bg-sky-500/25 border border-sky-400/40 text-xs font-bold">Salvar chave</button><button onclick="limparGeminiKey()" class="px-3 py-2 rounded-xl bg-white/10 border border-white/15 text-xs font-bold">Limpar</button></div>
+      </div>
+      <div class="card p-4 space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <div class="text-xs font-bold">🎙️ Voz ElevenLabs (Voice ID)</div>
+            <div class="text-[10px]" style="color:var(--muted)">Desligado: usa a voz nativa grátis do navegador</div>
+          </div>
+          <label class="relative inline-flex items-center cursor-pointer shrink-0">
+            <input type="checkbox" id="toggleElevenLabs" class="sr-only" onchange="salvarToggleElevenLabs(this.checked)" />
+            <div id="sliderElevenLabs" class="w-11 h-6 rounded-full transition-colors duration-200 relative" style="background:rgba(255,255,255,0.16); border:1px solid var(--border);">
+              <span id="knobElevenLabs" class="absolute top-0.5 left-0.5 w-4 h-4 rounded-full bg-white transition-transform duration-200"></span>
+            </div>
+          </label>
+        </div>
+        <input id="cfgElevenVoiceId" type="text" class="field" placeholder="Voice ID (ex: 21m00Tcm4TlvDq8ikWAM)" />
+        <input id="cfgElevenKey" type="password" class="field" placeholder="API Key sk_... (opcional se estiver no Script)" />
+        <div class="flex gap-2">
+          <button onclick="salvarElevenConfig()" class="flex-1 py-2 rounded-xl bg-sky-500/25 border border-sky-400/40 text-xs font-bold">Salvar voz</button>
+          <button onclick="limparElevenConfig()" class="px-3 py-2 rounded-xl bg-white/10 border border-white/15 text-xs font-bold">Limpar</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Bolha Flutuante + Barra Translúcida na Base (segue o tema selecionado) -->
+  <button id="fabGemini" class="g-bubble" title="Abrir Gemini (arraste para encaixar)"></button>
+
+  <div id="geminiDockBar" class="g-dock-wrap">
+    <div id="gCallout" class="g-callout">Lendo a tela atual... toque em "Peça ao Gemini" ou fale.</div>
+
+    <div id="gDrawer" class="g-drawer">
+      <label>🎥 Vídeo <input type="file" accept="video/*" hidden onchange="onDrawerFile(this,'video')"></label>
+      <label>🖼️ Fotos <input type="file" accept="image/*" capture="environment" hidden onchange="onDrawerFile(this,'foto')"></label>
+      <label>📎 Arquivos <input type="file" hidden onchange="onDrawerFile(this,'arquivo')"></label>
+    </div>
+
+    <div class="g-bar">
+      <button type="button" class="g-bar-btn" onclick="toggleGDrawer()" title="Mais opções">＋</button>
+      <input id="gInput" class="g-input" type="text" placeholder="Peça ao Gemini..."
+        onkeydown="if(event.key==='Enter'){ enviarGeminiDock(); }" />
+      <button type="button" id="gMicBtn" class="g-bar-btn g-mic-btn live-glow" onclick="toggleGMic()" title="Microfone">🎙️</button>
+      <button type="button" class="g-bar-btn" onclick="fecharGDock()" title="Recolher">✕</button>
+    </div>
+  </div>
+
+  <!-- Referência oculta usada pela integração Gemini/TTS -->
+  <div id="liveReply" class="hidden"></div>
+
+  <!-- Story Preview -->
+  <div id="storyPreview" class="story-bg">
+    <div id="storyBars" class="story-bars"></div>
+    <div class="flex items-center justify-between px-4 py-2 text-xs"><strong id="storyTitulo">Preview do Dia</strong><button onclick="AgendaModulo.fecharPreviewDia()" class="px-3 py-1 rounded-full bg-white/15 font-bold">Fechar ✕</button></div>
+    <div class="story-stage" onclick="AgendaModulo.proximoStory()"><div id="storyConteudo" class="w-full max-w-md flex flex-col items-center gap-3 text-center"></div></div>
+    <div class="flex items-center justify-between px-5 pb-6 text-xs"><button onclick="AgendaModulo.anteriorStory()" class="px-4 py-2 rounded-full bg-white/15 font-bold">◀ Anterior</button><span id="storyContador" class="opacity-70">1 / 1</span><button onclick="AgendaModulo.proximoStory()" class="px-4 py-2 rounded-full bg-white/15 font-bold">Próximo ▶</button></div>
+  </div>
+
+  <!-- Modais -->
+  <div id="modalMetaDia" class="modal-bg" onclick="if(event.target===this) fecharModal('modalMetaDia')"><div class="modal-box space-y-3"><div class="flex justify-between items-center"><h3 class="text-sm font-black">🎯 Meta Diária & Semana Atual</h3><button onclick="fecharModal('modalMetaDia')">✕</button></div><div class="row-item"><span id="modCenALbl">Cenário A — Recesso</span><strong>£45.00 – £70.00/dia</strong></div><div class="row-item"><span id="modCenBLbl">Cenário B — Escola</span><strong>£2.11 / £20–£40</strong></div><div class="row-item"><span>Médias de cálculo</span><strong>£5.50/ent • £10.50/h</strong></div><div class="text-xs font-bold pt-2">📊 Rastreador Real (Últimos 7 dias no Diario_BD)</div><div id="rastreadorSemanaLista" class="space-y-1 text-[11px]"></div></div></div>
+  <div id="modalViagem" class="modal-bg" onclick="if(event.target===this) fecharModal('modalViagem')"><div class="modal-box space-y-3"><div class="flex justify-between items-center"><h3 class="text-sm font-black">✈️ Objetivos & Reserva PCX</h3><button onclick="fecharModal('modalViagem')">✕</button></div><div class="row-item"><span><span id="mNomeObj1">Passagem</span> (<span id="mDataPass">08/02/2027</span>)</span><strong id="mMetaPass">£1,375.00</strong></div><div class="row-item"><span><span id="mNomeObj2">Viagem</span> (<span id="mDataViag">08/04/2027</span>)</span><strong id="mMetaGlob">£2,796.50</strong></div><div class="row-item"><span>Total Acumulado Real</span><strong id="modTotalReal">£0.00</strong></div><div class="row-item"><span>Cota Contas Fixas (sem.)</span><strong id="modCotaFixa">£231.25</strong></div><div class="space-y-1 pt-2"><div class="flex justify-between text-xs"><span>🛠️ Reserva Emergência PCX</span><strong id="lblReservaPCX">£0.00 / £300.00</strong></div><div class="w-full h-2.5 bg-black/30 rounded-full overflow-hidden"><div id="barReservaPCX" class="h-full bg-amber-400 rounded-full" style="width:0%"></div></div></div></div></div>
+  <div id="modalPrint" class="modal-bg" onclick="if(event.target===this) fecharModal('modalPrint')"><div class="modal-box space-y-3"><div class="flex justify-between items-center"><h3 class="text-sm font-black">📷 Revisão de Corridas (IA)</h3><button onclick="fecharModal('modalPrint')">✕</button></div><div id="printDriveStatus" class="text-[11px]" style="color:var(--muted)"></div><div id="printList" class="space-y-1.5 text-xs"></div><button onclick="confirmarOrdensIA()" class="w-full py-2.5 rounded-xl font-bold text-xs bg-emerald-500 text-slate-950">Confirmar e Somar no Dia</button></div></div>
+  <div id="modalExtrato" class="modal-bg" onclick="if(event.target===this) fecharModal('modalExtrato')"><div class="modal-box space-y-3"><div class="flex items-center justify-between gap-2"><h3 id="extratoTitulo" class="text-sm font-black">Extrato</h3><div class="flex items-center gap-2"><button onclick="exportarPlanilhaCSV()" class="px-2.5 py-1 rounded-lg bg-sky-500/25 border border-sky-400/40 text-[11px] font-bold">📊 CSV</button><button onclick="exportarExtratoPDF()" class="px-2.5 py-1 rounded-lg bg-emerald-500/25 border border-emerald-400/40 text-[11px] font-bold">📄 PDF</button><button onclick="fecharModal('modalExtrato')" class="text-sm opacity-75">✕</button></div></div><div id="extratoLista" class="space-y-1.5 text-xs"></div></div></div>
+
+  <nav class="nav-bar">
+    <button class="nav-btn active" data-tab="inicio" onclick="irAba('inicio')"><span>🏠</span><span>Início</span></button>
+    <button class="nav-btn" data-tab="calendario" onclick="irAba('calendario')"><span>📖</span><span>Diário</span></button>
+    <button class="nav-btn" data-tab="lancar" onclick="irAba('lancar')"><span>➕</span><span>Lançar</span></button>
+    <button class="nav-btn" data-tab="pcx" onclick="irAba('pcx')"><span>🛵</span><span>PCX</span></button>
+    <button class="nav-btn" data-tab="config" onclick="irAba('config')"><span>⚙️</span><span>Config</span></button>
+  </nav>
+
+  <script>
+    const DEFAULT_API_URL = "https://script.google.com/macros/s/AKfycbzg7_TG3e5lLtP2g6Tv0DNnKhs0troHg2SvEoaNRDSaBbL59xqEi3dE3y4_7hkwKuJcaQ/exec";
+    window.META_BR_API_URL = window.META_BR_API_URL || DEFAULT_API_URL;
+    window.META_BR_ENV = {
+      isAppsScript: !!(window.google && google.script && google.script.run),
+      isCapacitor: !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()),
+      apiUrl: window.META_BR_API_URL
+    };
+
+    const STORAGE_KEY = "metaBrStateV45";
+    const GEMINI_KEY_STORAGE = "metaBrGeminiKey";
+    const BONUS_SEMANA0 = 116.0;
+    let filtroExtratoAtual = "Todos", isSim = false, eyeClosed = localStorage.getItem("eyeClosed") !== "0", eyeAutoTimer = null, ordensTemp = [], modoRua = false;
+    let telaContextoBase64 = "";
+
+    let config = {
+      nomeApp: "Meta Brasil 2027", appIconEmoji: "🇧🇷", appLogoDataUrl: "", apiUrl: DEFAULT_API_URL,
+      nomeLivre: "Livre p/ Brasil", nomeObj1: "🎫 Passagem", nomeObj2: "✈️ Viagem",
+      nomeCenA: "A — Recesso", nomeCenB: "B — Escola", metaPassagem: 1375.00, metaGlobal: 2796.50, reservaPCX: 300.00,
+      dataPassagem: "2027-02-08", dataViagem: "2027-04-08", cenario: "A", metaDiaAlvo: 45.00, metaDiaMin: 15.00, cotaFixaSem: 231.25,
+      tema: "glass", geminiKey: "", cambioBrl: 7.20
+    };
+    let pcxData = {
+      modelo: "Honda PCX 125", placa: "RF68 MKP", milhasAtual: 0, oleoUltima: 0, oleoIntervalo: 2000,
+      seguro: "", mot: "", taxa: "", abastecimentos: [], historico: [],
+      checklist: [
+        { nome: "Pastilhas & discos", intervalo: 5000, ultima: 0 }, { nome: "Correia CVT", intervalo: 12000, ultima: 0 },
+        { nome: "Roletes CVT", intervalo: 8000, ultima: 0 }, { nome: "Pneus", intervalo: 9000, ultima: 0 },
+        { nome: "Vela", intervalo: 8000, ultima: 0 }, { nome: "Bateria", intervalo: 15000, ultima: 0 }
+      ]
+    };
+    let categorias = ["App", "Turno", "Combustível", "Mercado", "Casa", "Geral"];
+    let fixas = [], lancamentos = [], dividas = [], calDiary = {};
+    let acoes = [
+      { label: "+£15 Escola", nucleo: "Escola", cat: "Turno", tipo: "Entrada", valor: 15, desc: "Escola" },
+      { label: "-£8 Gasolina", nucleo: "PCX", cat: "Combustível", tipo: "Saída", valor: 8, desc: "Gasolina" }
+    ];
+
+    function getApiUrl() {
+      return (localStorage.getItem("gl_api_url") || config.apiUrl || window.META_BR_API_URL || DEFAULT_API_URL).trim();
+    }
+    function setApiUrl(url) {
+      const limpo = String(url || "").trim() || DEFAULT_API_URL;
+      config.apiUrl = limpo;
+      window.META_BR_API_URL = limpo;
+      window.META_BR_ENV.apiUrl = limpo;
+      localStorage.setItem("gl_api_url", limpo);
+      salvarLocal();
+    }
+    function salvarApiUrlConfig() {
+      const inp = document.getElementById("cfgApiUrl");
+      setApiUrl(inp ? inp.value : DEFAULT_API_URL);
+      mostrarToast("URL /exec salva!");
+      sincronizarPlanilhaAgora();
+    }
+    function chamarBackend(fnName, args = [], payloadObj = {}) {
+      return new Promise((resolve, reject) => {
+        if (window.META_BR_ENV.isAppsScript && google.script?.run?.[fnName]) {
+          google.script.run.withSuccessHandler(resolve).withFailureHandler(reject)[fnName](...args);
+          return;
+        }
+        const url = getApiUrl();
+        if (!url) return reject(new Error("URL /exec não configurada"));
+        fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ acao: fnName, args, ...payloadObj })
+        })
+          .then(r => r.json())
+          .then(resolve)
+          .catch(reject);
+      });
+    }
+
+    const hojeISO = () => {
+      const n = new Date();
+      return `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, "0")}-${String(n.getDate()).padStart(2, "0")}`;
+    };
+    const offsetISO = (daysAgo) => {
+      const d = new Date(Date.now() - daysAgo * 86400000);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    };
+    const horaAtual = () => new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+
+    window.onBubbleMediaSelected = function (file, tipo) {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const dataUrl = reader.result;
+        const dataISO = hojeISO();
+        if (window.META_BR_ENV.isAppsScript || getApiUrl()) {
+          mostrarToast(`Enviando ${tipo} para o Drive...`);
+          chamarBackend("uploadMidiaDrive", [dataUrl, file.name, file.type, dataISO], { tipo, nome: file.name, mimeType: file.type, dataUrl, dataISO })
+            .then(res => {
+              if (res?.url) {
+                const reg = calDiary[dataISO] || adaptarLinhaDiarioBD(dataISO, { dataISO });
+                const chave = tipo === "video" ? "videosLinks" : "fotosLinks";
+                if (chave === "videosLinks" || tipo === "foto") reg[chave] = [...(reg[chave] || []), res.url];
+                calDiary[dataISO] = reg;
+                salvarLocal();
+                chamarBackend("salvarDiarioBD", [montarPayloadDiarioBD(reg)], { registro: montarPayloadDiarioBD(reg) }).catch(() => {});
+                const callout = document.getElementById("gCallout");
+                if (callout) callout.textContent = `${tipo} salvo no Drive!`;
+                mostrarToast(`${tipo} salvo no Drive!`);
+              }
+            })
+            .catch(() => mostrarToast("Falha ao enviar mídia.", true));
+        } else {
+          mostrarToast(`${tipo} selecionado: ${file.name}`);
+        }
+      };
+      reader.readAsDataURL(file);
+    };
+
+    function aplicarIconeApp() {
+      const box = document.getElementById("appLogoBox");
+      if (!box) return;
+      if (config.appLogoDataUrl) box.innerHTML = `<img src="${config.appLogoDataUrl}" alt="Logo" class="w-full h-full object-cover">`;
+      else box.textContent = config.appIconEmoji || "🇧🇷";
+    }
+    function setAppIconEmoji(emoji) { config.appIconEmoji = emoji; config.appLogoDataUrl = ""; aplicarIconeApp(); salvarLocal(); mostrarToast("Ícone atualizado!"); }
+    function limparLogoImagem() { config.appLogoDataUrl = ""; aplicarIconeApp(); salvarLocal(); mostrarToast("Voltando para emoji."); }
+    function handleLogoUpload(e) { const file = e.target.files[0]; if (!file) return; const reader = new FileReader(); reader.onload = ev => { config.appLogoDataUrl = ev.target.result; aplicarIconeApp(); salvarLocal(); mostrarToast("Logo aplicada!"); }; reader.readAsDataURL(file); e.target.value = ""; }
+
+    function aplicarNomes() {
+      const appTitle = (config.nomeApp || "Meta Brasil 2027").trim();
+      const parts = appTitle.split(" "); const last = parts.length > 1 ? parts.pop() : "";
+      document.title = appTitle;
+      document.getElementById("appTitleTop").innerHTML = last ? `${parts.join(" ")} <span style="color:var(--accent)">${last}</span>` : appTitle;
+      document.getElementById("lblLivreCard").textContent = config.nomeLivre || "Livre p/ Brasil";
+      document.getElementById("lblObj1Card").textContent = config.nomeObj1 || "🎫 Passagem";
+      document.getElementById("lblObj2Card").textContent = config.nomeObj2 || "✈️ Viagem";
+      document.getElementById("mNomeObj1").textContent = (config.nomeObj1 || "Passagem").replace(/^[^\w\sÀ-ú]+/, "").trim();
+      document.getElementById("mNomeObj2").textContent = (config.nomeObj2 || "Viagem").replace(/^[^\w\sÀ-ú]+/, "").trim();
+      document.getElementById("optCenA").textContent = config.nomeCenA || "A — Recesso";
+      document.getElementById("optCenB").textContent = config.nomeCenB || "B — Escola";
+      document.getElementById("modCenALbl").textContent = "Cenário " + (config.nomeCenA || "A — Recesso");
+      document.getElementById("modCenBLbl").textContent = "Cenário " + (config.nomeCenB || "B — Escola");
+      aplicarIconeApp();
+    }
+
+    function fmtGBP(val, forceShow = false) { const n = Number(val || 0); if (!forceShow && eyeClosed && n > 80) return "*****"; return (n < 0 ? "-" : "") + "£" + Math.abs(n).toFixed(2); }
+    function fmtBRLFromGBP(gbpVal, forceShow = false) { const rate = isSim ? Number(document.getElementById("simRate")?.value || config.cambioBrl) : Number(config.cambioBrl || 7.20); if (!forceShow && eyeClosed && gbpVal > 80) return "*****"; return "R$ " + (gbpVal * rate).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+    function togglePrivacy() { eyeClosed = !eyeClosed; localStorage.setItem("eyeClosed", eyeClosed ? "1" : "0"); clearTimeout(eyeAutoTimer); if (!eyeClosed) eyeAutoTimer = setTimeout(() => { eyeClosed = true; localStorage.setItem("eyeClosed", "1"); atualizarTela(); mostrarToast("Privacidade ativada (60s)."); }, 60000); atualizarTela(); }
+    function toggleModoRua() { modoRua = !modoRua; document.body.classList.toggle("modo-rua", modoRua); document.getElementById("btnModoRua").classList.toggle("bg-sky-500/40", modoRua); mostrarToast(modoRua ? "Modo Rua ATIVADO" : "Modo Rua desativado"); }
+    function setModoSim(sim) { isSim = sim; document.getElementById("btnModoReal").classList.toggle("on-green", !sim); document.getElementById("btnModoSim").classList.toggle("on-amber", sim); document.getElementById("simPanel").classList.toggle("hidden", !sim); atualizarTela(); }
+    function mostrarToast(mensagem, erro = false) {
+      let toast = document.getElementById("app-toast");
+      if (!toast) {
+        toast = document.createElement("div");
+        toast.id = "app-toast";
+        toast.style.cssText = "position:fixed;bottom:calc(var(--nav-h) + var(--safe-bottom) + 18px);left:50%;transform:translateX(-50%);padding:10px 16px;border-radius:12px;color:#fff;font-size:12px;font-weight:700;z-index:10030;transition:opacity 0.3s;opacity:0;pointer-events:none;box-shadow:0 8px 24px rgba(0,0,0,0.35);max-width:90vw;text-align:center;";
+        document.body.appendChild(toast);
+      }
+      toast.style.background = erro ? "#dc2626" : "#16a34a";
+      toast.textContent = mensagem;
+      toast.style.opacity = "1";
+      clearTimeout(toast._timer);
+      toast._timer = setTimeout(() => { toast.style.opacity = "0"; }, 3200);
+    }
+    function normalizarDataISO(valor) { if (!valor) return ""; const str = String(valor).trim(); if (/^\d{4}-\d{2}-\d{2}/.test(str)) return str.slice(0, 10); const d = new Date(str); if (isNaN(d.getTime())) return str; return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; }
+    function modoMidiaAtual() { return localStorage.getItem("modoMidia") || "drive"; }
+
+    const MediaStore = (() => {
+      let db = null;
+      function open() { return new Promise((resolve, reject) => { if (db) return resolve(db); const req = indexedDB.open("MetaBrMediaDB", 1); req.onupgradeneeded = () => { if (!req.result.objectStoreNames.contains("items")) req.result.createObjectStore("items", { keyPath: "id" }); }; req.onsuccess = () => { db = req.result; resolve(db); }; req.onerror = () => reject(req.error); }); }
+      async function put(id, kind, blob) { const d = await open(); return new Promise((resolve, reject) => { const tx = d.transaction("items", "readwrite"); tx.objectStore("items").put({ id, kind, blob, ts: Date.now() }); tx.oncomplete = () => resolve(true); tx.onerror = () => reject(tx.error); }); }
+      async function get(id) { const d = await open(); return new Promise((resolve, reject) => { const tx = d.transaction("items", "readonly"); const req = tx.objectStore("items").get(id); req.onsuccess = () => resolve(req.result || null); req.onerror = () => reject(req.error); }); }
+      async function remove(id) { const d = await open(); return new Promise((resolve, reject) => { const tx = d.transaction("items", "readwrite"); tx.objectStore("items").delete(id); tx.oncomplete = () => resolve(true); tx.onerror = () => reject(tx.error); }); }
+      return { put, get, remove };
+    })();
+
+    const FRASES_MOTIVACIONAIS = ["“Cada entrega te aproxima do embarque.”","“Consistência pequena vence pressa grande.”","“Foco no pico da noite: o objetivo tá logo ali.”","“Disciplina paga o que a empolgação esquece.”","“Cada libra guardada é um passo mais perto.”","“Constância é o juros composto da vida.”"];
+
+    function adaptarLinhaDiarioBD(iso, r) {
+      const dataISO = normalizarDataISO(iso || r.dataISO);
+      const escolaVal = Number(r.escolaValor ?? r.escola ?? 0), delivVal = Number(r.deliverooValor ?? r.deliveroo ?? 0), gorjetaVal = Number(r.gorjeta || 0);
+      const mDel = Number(r.milhasDelivery || 0), mTot = Number(r.milhasPcxTotal || 0);
+      return {
+        dia: Number((dataISO || "0000-00-01").slice(8, 10)), dataISO, status: (escolaVal + delivVal + gorjetaVal > 0) ? "Realizado" : (r.status || "Previsão"),
+        horas: r.escolaHoras || r.horas || "0h", escolaModo: r.escolaModo || "fixo", escolaTaxa: r.escolaTaxa ?? escolaVal, escolaQtd: r.escolaQtd || 1, escola: escolaVal,
+        delivModo: r.deliverooModo || r.delivModo || "fixo", delivTaxa: r.delivTaxa ?? delivVal, delivQtd: r.delivQtd || r.delivQtd || 1, deliveroo: delivVal,
+        clima: r.clima || "Seco", gorjeta: gorjetaVal, nota: r.nota || "", frase: r.frase || FRASES_MOTIVACIONAIS[0], foto: r.foto || "",
+        fotosLinks: Array.isArray(r.fotosLinks) ? r.fotosLinks : [], videosLinks: Array.isArray(r.videosLinks) ? r.videosLinks : [], audiosLinks: Array.isArray(r.audiosLinks) ? r.audiosLinks : [],
+        midias: Array.isArray(r.midias) ? r.midias : [], milhasDelivery: mDel, milhasPcxTotal: mTot,
+        milhasPessoais: Math.max(0, Number((mTot - mDel).toFixed(2))), ordensDetalhes: Array.isArray(r.ordensDetalhes) ? r.ordensDetalhes : []
+      };
+    }
+    function montarPayloadDiarioBD(reg) {
+      return {
+        dataISO: normalizarDataISO(reg.dataISO), status: reg.status || "Previsão", escolaValor: Number(reg.escola || 0), escolaModo: reg.escolaModo || "fixo", escolaHoras: reg.horas || "0h",
+        deliverooValor: Number(reg.deliveroo || 0), deliverooModo: reg.delivModo || "fixo", deliverooQtd: Number(reg.delivQtd || 0), gorjeta: Number(reg.gorjeta || 0),
+        clima: reg.clima || "Seco", nota: reg.nota || "", fotosLinks: reg.fotosLinks || [], videosLinks: reg.videosLinks || [], audiosLinks: reg.audiosLinks || [],
+        milhasDelivery: Number(reg.milhasDelivery || 0), milhasPcxTotal: Number(reg.milhasPcxTotal || 0), ordensDetalhes: reg.ordensDetalhes || []
+      };
+    }
+
+    function salvarLocal() { localStorage.setItem(STORAGE_KEY, JSON.stringify({ config, pcxData, categorias, fixas, lancamentos, acoes, dividas, calDiary })); }
+    function carregarLocal() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem("metaBrStateV44") || localStorage.getItem("metaBrStateV43") || localStorage.getItem("metaBrStateV42");
+        if (!raw) return; const d = JSON.parse(raw);
+        if (d.config) config = { ...config, ...d.config };
+        if (d.pcxData) pcxData = { ...pcxData, ...d.pcxData, checklist: d.pcxData.checklist || pcxData.checklist };
+        if (Array.isArray(d.categorias) && d.categorias.length) categorias = d.categorias;
+        if (Array.isArray(d.fixas)) fixas = d.fixas;
+        if (Array.isArray(d.lancamentos)) lancamentos = d.lancamentos.map(l => ({ ...l, data: normalizarDataISO(l.data) }));
+        if (Array.isArray(d.acoes) && d.acoes.length) acoes = d.acoes;
+        if (Array.isArray(d.dividas)) dividas = d.dividas;
+        if (d.calDiary && typeof d.calDiary === "object") { calDiary = {}; Object.entries(d.calDiary).forEach(([k, v]) => { const iso = normalizarDataISO(k); calDiary[iso] = adaptarLinhaDiarioBD(iso, v); }); }
+      } catch (e) {}
+    }
+
+    function exportarBackupJSON() {
+      const payload = { versao: "V45-backup", exportadoEm: new Date().toISOString(), estado: { config, pcxData, categorias, fixas, lancamentos, acoes, dividas, calDiary } };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8;" });
+      const url = URL.createObjectURL(blob); const a = document.createElement("a");
+      a.href = url; a.download = `backup_${(config.nomeApp || "meta_brasil").toLowerCase().replace(/\s+/g, "_")}_${hojeISO()}.json`;
+      a.click(); URL.revokeObjectURL(url); mostrarToast("Backup JSON baixado!");
+    }
+
+    function restaurarBackupJSON(e) {
+      const file = e.target.files?.[0]; if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        try {
+          const parsed = JSON.parse(String(ev.target.result || "{}"));
+          const d = parsed.estado || parsed;
+          if (!d || typeof d !== "object" || !d.config) return mostrarToast("Arquivo de backup inválido.", true);
+          if (!confirm("Restaurar este backup vai substituir os dados atuais no aparelho. Continuar?")) return;
+          config = { ...config, ...d.config };
+          if (d.pcxData) pcxData = { ...pcxData, ...d.pcxData, checklist: d.pcxData.checklist || pcxData.checklist };
+          if (Array.isArray(d.categorias) && d.categorias.length) categorias = d.categorias;
+          if (Array.isArray(d.fixas)) fixas = d.fixas;
+          if (Array.isArray(d.lancamentos)) lancamentos = d.lancamentos.map(l => ({ ...l, data: normalizarDataISO(l.data) }));
+          if (Array.isArray(d.acoes) && d.acoes.length) acoes = d.acoes;
+          if (Array.isArray(d.dividas)) dividas = d.dividas;
+          if (d.calDiary && typeof d.calDiary === "object") { calDiary = {}; Object.entries(d.calDiary).forEach(([k, v]) => { const iso = normalizarDataISO(k); calDiary[iso] = adaptarLinhaDiarioBD(iso, v); }); }
+          salvarLocal(); aplicarTema(config.tema || "glass"); preencherConfigInputs(); preencherPCXInputs(); atualizarTela(); AgendaModulo.iniciar(calDiary); mostrarToast("Backup restaurado com sucesso!");
+        } catch (err) { mostrarToast("Erro ao ler o backup JSON.", true); }
+      };
+      reader.readAsText(file); e.target.value = "";
+    }
+
+    function sincronizarPlanilhaAgora() {
+      salvarLocal();
+      const badge = document.getElementById("statusBadge");
+      const temBridge = window.META_BR_ENV.isAppsScript || !!getApiUrl();
+      if (!temBridge) {
+        badge.textContent = "● Local";
+        mostrarToast("Modo local.");
+        return;
+      }
+      badge.textContent = "● Sync...";
+      chamarBackend("lerDiarioBD", [], {})
+        .then(mapa => {
+          const origem = (mapa && typeof mapa === "object" && mapa.dados) ? mapa.dados : mapa;
+          if (origem && typeof origem === "object") {
+            Object.entries(origem).forEach(([iso, reg]) => {
+              const n = normalizarDataISO(iso);
+              calDiary[n] = { ...(calDiary[n] || {}), ...adaptarLinhaDiarioBD(n, reg) };
+            });
+          }
+          salvarLocal();
+          atualizarTela();
+          AgendaModulo.iniciar(calDiary);
+          badge.textContent = "● Online";
+          mostrarToast("Diario_BD sincronizado!");
+        })
+        .catch(err => {
+          badge.textContent = "● Erro";
+          mostrarToast("Erro: " + (err.message || err), true);
+        });
+
+      chamarBackend("obterCotacaoGBP_BRL", [], {})
+        .then(res => {
+          if (res?.taxa) {
+            config.cambioBrl = Number(res.taxa);
+            document.getElementById("rateTime").textContent = res.ok ? "Ao vivo" : "Fallback";
+            atualizarTela();
+          }
+        })
+        .catch(() => {});
+    }
+
+    function daysUntil(iso) { return Math.max(1, Math.ceil((new Date(iso + "T00:00:00") - new Date(hojeISO() + "T00:00:00")) / 86400000)); }
+
+    function atualizarTela() {
+      aplicarNomes(); document.getElementById("btnEye").textContent = eyeClosed ? "🙈" : "👁️";
+      const hoje = hojeISO(); document.getElementById("todayLabel").textContent = hoje.split("-").reverse().join("/");
+      const regHoje = calDiary[hoje] || adaptarLinhaDiarioBD(hoje, {});
+      const feitoHoje = Number(regHoje.deliveroo || 0) + Number(regHoje.gorjeta || 0) + Number(regHoje.escola || 0);
+      let totalRealBD = BONUS_SEMANA0; Object.values(calDiary).forEach(d => { totalRealBD += Number(d.deliveroo || 0) + Number(d.gorjeta || 0) + Number(d.escola || 0); });
+      const entradasLanc = lancamentos.filter(l => l.tipo === "Entrada").reduce((a, b) => a + Number(b.valor || 0), 0);
+      const saidasLanc = lancamentos.filter(l => l.tipo === "Saída").reduce((a, b) => a + Number(b.valor || 0), 0);
+      const saldoExibir = Math.max(totalRealBD, entradasLanc) - saidasLanc;
+      const rate = isSim ? Number(document.getElementById("simRate").value) : Number(config.cambioBrl || 7.20);
+      document.getElementById("simRateLbl").textContent = "R$ " + rate.toFixed(2); document.getElementById("rateDisplay").textContent = "R$ " + rate.toFixed(2);
+      const simDaily = Number(document.getElementById("simDaily")?.value || 45); document.getElementById("simDailyLbl").textContent = "£" + simDaily;
+
+      const metaAlvo = Number(config.metaDiaAlvo || 45), metaMin = Number(config.metaDiaMin || 15);
+      const falta = Math.max(0, metaAlvo - feitoHoje), folga = Math.max(0, feitoHoje - metaAlvo);
+      document.getElementById("cenarioBadge").textContent = config.cenario === "A" ? (config.nomeCenA || "A — Recesso") : (config.nomeCenB || "B — Escola");
+      document.getElementById("faltaDia").textContent = falta > 0 ? "FALTA " + fmtGBP(falta, true) : "META BATIDA!";
+      const fb = document.getElementById("folgaBadge"); fb.classList.toggle("hidden", folga <= 0); fb.textContent = `+${fmtGBP(folga, true)} de folga (abate futuros)`;
+      document.getElementById("semaforo").textContent = feitoHoje >= metaAlvo ? "🟢" : (feitoHoje >= metaMin ? "🟡" : "🔴");
+      document.getElementById("estEntregas").textContent = falta > 0 ? `~${Math.ceil(falta / 5.5)} entregas` : "0 entregas";
+      document.getElementById("estHoras").textContent = falta > 0 ? `~${(falta / 10.5).toFixed(1)}h mín.` : "Concluído";
+      document.getElementById("feitoHojePill").textContent = "Feito: " + fmtGBP(feitoHoje);
+      document.getElementById("barDia").style.width = Math.min(100, (feitoHoje / Math.max(1, metaAlvo)) * 100) + "%";
+      document.getElementById("marcaMinima").style.left = Math.min(95, (metaMin / Math.max(1, metaAlvo)) * 100) + "%";
+      document.getElementById("lblMinDia").textContent = "Mín: " + fmtGBP(metaMin, true); document.getElementById("lblAlvoDia").textContent = "Alvo: " + fmtGBP(metaAlvo, true);
+
+      const totalProj = isSim ? saldoExibir + (simDaily * 7) : saldoExibir;
+      const livreGBP = Math.max(0, totalProj - Number(config.cotaFixaSem || 0));
+      document.getElementById("livreBrasilBRL").textContent = fmtBRLFromGBP(livreGBP); document.getElementById("livreBrasilSub").textContent = `Desc. ${fmtGBP(config.cotaFixaSem, true)}/sem fixas`;
+
+      const dPass = daysUntil(config.dataPassagem || "2027-02-08"), dViag = daysUntil(config.dataViagem || "2027-04-08");
+      const restPass = Math.max(0, Number(config.metaPassagem || 1375) - totalProj), restViag = Math.max(0, Number(config.metaGlobal || 2796.5) - totalProj);
+      document.getElementById("cdPassDias").textContent = dPass + "d"; document.getElementById("cdViagDias").textContent = dViag + "d";
+      document.getElementById("passagemRest").textContent = fmtGBP(-restPass, true); document.getElementById("viagemRest").textContent = fmtGBP(-restViag, true);
+      document.getElementById("metaPassDia").textContent = `${fmtGBP(restPass / dPass, true)}/dia`; document.getElementById("metaGlobDia").textContent = `${fmtGBP(restViag / dViag, true)}/dia`;
+
+      document.getElementById("saldoReal").textContent = fmtGBP(saldoExibir); document.getElementById("saldoBRL").textContent = "≈ " + fmtBRLFromGBP(saldoExibir);
+      document.getElementById("totalEntradas").textContent = fmtGBP(Math.max(totalRealBD, entradasLanc)); document.getElementById("totalSaidas").textContent = fmtGBP(saidasLanc);
+
+      const metaPrincipal = Math.max(1, Number(config.metaGlobal || 2796.5));
+      const pctMissao = Math.min(100, Math.round((Math.max(0, saldoExibir) / metaPrincipal) * 100));
+      document.getElementById("cfgStatusMissao").textContent = pctMissao + "%";
+      document.getElementById("pctMissaoBadge").textContent = pctMissao + "%";
+      document.getElementById("bannerConclusao100").classList.toggle("hidden", pctMissao < 100);
+
+      const resMeta = Number(config.reservaPCX || 300), resGuardado = Math.min(resMeta, Math.max(0, livreGBP));
+      document.getElementById("lblReservaPCX").textContent = `${fmtGBP(resGuardado)} / ${fmtGBP(resMeta, true)}`;
+      document.getElementById("barReservaPCX").style.width = Math.min(100, (resGuardado / Math.max(1, resMeta)) * 100) + "%";
+      document.getElementById("modTotalReal").textContent = fmtGBP(saldoExibir); document.getElementById("modCotaFixa").textContent = fmtGBP(config.cotaFixaSem, true);
+      document.getElementById("mDataPass").textContent = (config.dataPassagem || "2027-02-08").split("-").reverse().join("/");
+      document.getElementById("mDataViag").textContent = (config.dataViagem || "2027-04-08").split("-").reverse().join("/");
+      document.getElementById("mMetaPass").textContent = fmtGBP(config.metaPassagem, true); document.getElementById("mMetaGlob").textContent = fmtGBP(config.metaGlobal, true);
+
+      renderResumoSemanal(); renderGraficoResumo(Math.max(totalRealBD, entradasLanc), saidasLanc);
+      renderGraficoNucleos(); renderAcoes(); renderDividas(); renderCategorias(); renderFixas(); renderPCX();
+    }
+
+    function exportarPlanilhaCSV() {
+      const linhas = [["Data", "Tipo", "Nucleo", "Categoria", "Descricao", "Valor_GBP"]];
+      lancamentos.forEach(l => linhas.push([normalizarDataISO(l.data), l.tipo || "", l.nucleo || "", l.categoria || "", `"${String(l.descricao || "").replace(/"/g, '""')}"`, Number(l.valor || 0).toFixed(2)]));
+      const csv = linhas.map(r => r.join(",")).join("\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob); const a = document.createElement("a");
+      a.href = url; a.download = `${(config.nomeApp || "meta_brasil").toLowerCase().replace(/\s+/g, "_")}_${hojeISO()}.csv`;
+      a.click(); URL.revokeObjectURL(url); mostrarToast("Planilha CSV exportada!");
+    }
+
+    function abrirFluxoNovaMissao(manual) {
+      const titulo = prompt(manual ? "Nova missão manual (nome do app/meta):" : "Missão 100%! Nome da próxima missão:", "Nova Meta 2027");
+      if (!titulo) return;
+      const novaMeta = parseFloat(prompt("Valor alvo da nova missão (£):", String(config.metaGlobal || 2000))) || config.metaGlobal;
+      config.nomeApp = titulo.trim(); config.metaGlobal = novaMeta;
+      if (window.META_BR_ENV.isAppsScript || getApiUrl()) {
+        chamarBackend("criarNovaPlanilhaMissao", [config.nomeApp, true], { nomeApp: config.nomeApp, arquivar: true }).catch(() => {});
+      }
+      salvarLocal(); atualizarTela(); preencherConfigInputs(); mostrarToast("Nova missão configurada!");
+    }
+
+    function resetarMissaoCompleta() {
+      if (!confirm("Isso vai apagar os lançamentos, diário e dados locais desta missão. Deseja continuar?")) return;
+      if (!confirm("Confirmação final: zerar tudo para começar do zero?")) return;
+      lancamentos = []; calDiary = {}; dividas = []; pcxData.historico = []; pcxData.abastecimentos = []; pcxData.milhasAtual = 0; pcxData.oleoUltima = 0;
+      salvarLocal(); atualizarTela(); AgendaModulo.iniciar(calDiary); mostrarToast("Dados limpos. Pronto para começar do zero!");
+    }
+
+    function abrirModalMetaDia() { const box = document.getElementById("rastreadorSemanaLista"); let html = ""; for (let i = 6; i >= 0; i--) { const dt = offsetISO(i), r = calDiary[dt] || {}; const tot = Number(r.deliveroo || 0) + Number(r.gorjeta || 0) + Number(r.escola || 0), hNum = parseFloat(String(r.horas || "0")) || 0; html += `<div class="flex justify-between p-1.5 rounded-lg bg-black/20 border border-white/10"><span>${dt.slice(5).split("-").reverse().join("/")} • ${r.horas || "0h"}</span><strong>${fmtGBP(tot)} (${hNum > 0 ? "£" + (tot/hNum).toFixed(2) + "/h" : "--"})</strong></div>`; } box.innerHTML = html; document.getElementById("modalMetaDia").classList.add("active"); }
+    function abrirModalViagem() { document.getElementById("modalViagem").classList.add("active"); }
+
+    function handlePrintUpload(e) {
+      const file = e.target.files[0]; if (!file) return; mostrarToast("Lendo print com IA e salvando no Drive...");
+      const reader = new FileReader(); reader.onload = function() {
+        const b64 = reader.result, hoje = hojeISO();
+        if (window.META_BR_ENV.isAppsScript || getApiUrl()) {
+          chamarBackend("uploadMidiaDrive", [b64, `print_deliveroo_${hoje}_${Date.now()}.jpg`, file.type || "image/jpeg", hoje], { tipo: "foto", dataUrl: b64, dataISO: hoje })
+            .then(up => { if (up?.url) { const reg = calDiary[hoje] || adaptarLinhaDiarioBD(hoje, {}); reg.fotosLinks = [...(reg.fotosLinks || []), up.url]; calDiary[hoje] = reg; salvarLocal(); document.getElementById("printDriveStatus").textContent = "✅ Print salvo no Google Drive!"; } })
+            .catch(() => {});
+          chamarBackend("analisarPrintDeliverooIA", [b64, file.type || "image/jpeg", hoje], { dataUrl: b64, mimeType: file.type || "image/jpeg", dataISO: hoje })
+            .then(res => {
+              if (!res?.ok) return mostrarToast(res?.erro || "Erro ao ler print", true);
+              const existentes = (calDiary[hoje]?.ordensDetalhes || []).map(o => `${o.id || ""}_${o.hora || ""}_${Number(o.valor || 0).toFixed(2)}`);
+              ordensTemp = (res.ordens || []).map(o => ({ ...o, dup: existentes.includes(`${o.id || ""}_${o.hora || ""}_${Number(o.valor || 0).toFixed(2)}`) }));
+              document.getElementById("printList").innerHTML = ordensTemp.length ? ordensTemp.map((o, i) => `<label class="row-item"><span><input type="checkbox" id="ordChk_${i}" ${o.dup ? "" : "checked"} /> ${o.hora || "--:--"} • £${Number(o.valor || 0).toFixed(2)} ${o.milhas ? "• " + o.milhas + "mi" : ""}</span><span class="text-[10px] font-bold ${o.dup ? "text-amber-400" : "text-emerald-400"}">${o.dup ? "⚠️ Repetida" : "Nova"}</span></label>`).join("") : `<div class="opacity-75">Nenhuma corrida identificada.</div>`;
+              document.getElementById("modalPrint").classList.add("active");
+            })
+            .catch(() => mostrarToast("Erro ao analisar print.", true));
+        }
+      }; reader.readAsDataURL(file); e.target.value = "";
+    }
+    function confirmarOrdensIA() { const hoje = hojeISO(), reg = calDiary[hoje] || adaptarLinhaDiarioBD(hoje, {}); let addCount = 0; ordensTemp.forEach((o, i) => { if (document.getElementById("ordChk_" + i)?.checked) { reg.deliveroo = Number(reg.deliveroo || 0) + Number(o.valor || 0); reg.gorjeta = Number(reg.gorjeta || 0) + Number(o.gorjeta || 0); reg.milhasDelivery = Number(reg.milhasDelivery || 0) + Number(o.milhas || 0); reg.delivQtd = Number(reg.delivQtd || 0) + 1; reg.ordensDetalhes = [...(reg.ordensDetalhes || []), o]; addCount++; } }); reg.status = "Realizado"; calDiary[hoje] = reg; salvarLocal(); atualizarTela(); fecharModal("modalPrint"); if (window.META_BR_ENV.isAppsScript || getApiUrl()) chamarBackend("salvarDiarioBD", [montarPayloadDiarioBD(reg)], { registro: montarPayloadDiarioBD(reg) }).catch(() => {}); mostrarToast(`${addCount} corrida(s) adicionada(s)!`); }
+    function salvarMilhasHoje() { const hoje = hojeISO(), reg = calDiary[hoje] || adaptarLinhaDiarioBD(hoje, {}); reg.milhasDelivery = Number(document.getElementById("inpMilhasDelPCX").value || 0); reg.milhasPcxTotal = Number(document.getElementById("inpMilhasTotPCX").value || 0); reg.milhasPessoais = Math.max(0, Number((reg.milhasPcxTotal - reg.milhasDelivery).toFixed(2))); calDiary[hoje] = reg; salvarLocal(); renderPCX(); atualizarTela(); if (window.META_BR_ENV.isAppsScript || getApiUrl()) chamarBackend("salvarDiarioBD", [montarPayloadDiarioBD(reg)], { registro: montarPayloadDiarioBD(reg) }).catch(() => {}); mostrarToast("Milhas salvas!"); }
+
+    function irAba(nome) { document.querySelectorAll(".tab-page").forEach(s => s.classList.remove("active")); document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active")); document.getElementById("tab-" + nome)?.classList.add("active"); document.querySelector(`.nav-btn[data-tab="${nome}"]`)?.classList.add("active"); if (nome === "calendario") AgendaModulo.renderizar(); if (nome === "pcx") renderPCX(); }
+    function setTheme(t) { config.tema = t; aplicarTema(t); salvarLocal(); }
+    function aplicarTema(t) { document.body.setAttribute("data-theme", t || "glass"); document.querySelectorAll("#themeButtons .theme-chip").forEach(b => b.classList.toggle("active", b.dataset.t === t)); }
+    function recalcularLancForm() { const modo = document.getElementById("inpModoLanc").value, taxa = parseFloat(document.getElementById("inpTaxaLanc").value) || 0, qtd = parseFloat(document.getElementById("inpQtdLanc").value) || 0; if (modo !== "fixo") document.getElementById("inpValor").value = (taxa * qtd).toFixed(2); }
+    function renderResumoSemanal() { const limite = offsetISO(7), sem = lancamentos.filter(l => normalizarDataISO(l.data) >= limite); document.getElementById("resumoSemanal").textContent = `Entradas: ${fmtGBP(sem.filter(l=>l.tipo==="Entrada").reduce((a,b)=>a+Number(b.valor||0),0))} • Saídas: ${fmtGBP(sem.filter(l=>l.tipo==="Saída").reduce((a,b)=>a+Number(b.valor||0),0))}`; }
+    function renderGraficoResumo(ent, sai) { const tot = Math.max(1, ent + sai); document.getElementById("graficoResumo").innerHTML = `<svg viewBox="0 0 100 6" class="w-full h-2.5 rounded-full overflow-hidden bg-black/25"><rect x="0" y="0" width="${(ent/tot)*100}" height="6" fill="#10b981"/><rect x="${(ent/tot)*100}" y="0" width="${(sai/tot)*100}" height="6" fill="#f43f5e"/></svg>`; }
+    function renderGraficoNucleos() { const box = document.getElementById("graficoNucleos"), mapa = {}; lancamentos.filter(l => l.tipo === "Entrada").forEach(l => { const k = l.nucleo || "Entregas"; mapa[k] = (mapa[k] || 0) + Number(l.valor || 0); }); const entries = Object.entries(mapa), max = Math.max(1, ...entries.map(([, v]) => v)); box.innerHTML = entries.length ? entries.map(([k, v]) => `<div class="space-y-1"><div class="flex justify-between"><span>${k}</span><strong>${fmtGBP(v)}</strong></div><div class="w-full h-2 rounded-full bg-black/25 overflow-hidden"><div class="h-full bg-emerald-400" style="width:${Math.min(100,(v/max)*100)}%"></div></div></div>`).join("") : `<div class="opacity-70">Sem entradas ainda.</div>`; }
+    function renderAcoes() { document.getElementById("listaAcoes").innerHTML = acoes.map((a, i) => `<button onclick="executarAcao(${i})" class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-white/10 border border-white/15">${a.label}</button>`).join(""); }
+    function executarAcao(i) { const a = acoes[i]; if (a) lancarRapido(a.nucleo, a.cat, a.tipo, a.valor, a.desc); }
+    function novaAcaoRapida() { const label = prompt("Nome:"); if (!label) return; const valor = parseFloat(prompt("Valor (£):", "10")) || 0; const tipo = (prompt("Entrada ou Saída:", "Entrada") || "Entrada").startsWith("S") ? "Saída" : "Entrada"; acoes.push({ label, nucleo: "Entregas", cat: "Rápido", tipo, valor, desc: label }); renderAcoes(); salvarLocal(); }
+    function renderDividas() { const box = document.getElementById("listaDividas"); box.innerHTML = dividas.length ? dividas.map((d, i) => `<div class="flex items-center justify-between p-2 rounded-xl bg-black/15 border border-white/10"><span>${d.nome}</span><div class="flex items-center gap-2"><strong class="text-rose-400">${fmtGBP(d.valor, true)}</strong><button onclick="quitarDivida(${i})" class="text-[10px] px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300">OK</button></div></div>`).join("") : `<div class="opacity-70">Nenhuma dívida temporária.</div>`; }
+    function novaDivida() { const nome = prompt("Descrição:"); if (!nome) return; const valor = parseFloat(prompt("Valor (£):", "0")) || 0; dividas.push({ nome, valor }); renderDividas(); salvarLocal(); }
+    function quitarDivida(i) { dividas.splice(i, 1); renderDividas(); salvarLocal(); }
+    function renderCategorias() { const sel = document.getElementById("inpCategoria"); if (sel) sel.innerHTML = categorias.map(c => `<option value="${c}">${c}</option>`).join(""); document.getElementById("listaCategorias").innerHTML = categorias.map((c, i) => `<span class="px-2 py-1 rounded-lg bg-white/10 border border-white/15 flex items-center gap-1">${c} <button onclick="removerCategoria(${i})" class="text-rose-300">×</button></span>`).join(""); }
+    function adicionarCategoria() { const inp = document.getElementById("cfgNovaCat"), val = (inp.value || "").trim(); if (!val || categorias.includes(val)) return; categorias.push(val); inp.value = ""; renderCategorias(); salvarLocal(); }
+    function removerCategoria(i) { categorias.splice(i, 1); renderCategorias(); salvarLocal(); }
+    function renderFixas() { const box = document.getElementById("listaFixas"); box.innerHTML = fixas.length ? fixas.map((f, i) => `<div class="flex items-center justify-between p-2 rounded-xl bg-black/15 border border-white/10"><span>${f.nome} <strong>${fmtGBP(f.valor, true)}</strong></span><div class="flex gap-1.5"><button onclick="lancarFixa(${i})" class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[10px]">Lançar</button><button onclick="removerFixa(${i})" class="px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 text-[10px]">×</button></div></div>`).join("") : `<div class="opacity-70">Nenhuma despesa fixa.</div>`; }
+    function adicionarFixa() { const nome = (document.getElementById("fixaNome").value || "").trim(), valor = parseFloat(document.getElementById("fixaValor").value) || 0; if (!nome || valor <= 0) return; fixas.push({ nome, valor }); document.getElementById("fixaNome").value = ""; document.getElementById("fixaValor").value = ""; renderFixas(); salvarLocal(); }
+    function lancarFixa(i) { const f = fixas[i]; if (f) lancarRapido("Casa", "Fixa", "Saída", f.valor, f.nome); }
+    function removerFixa(i) { fixas.splice(i, 1); renderFixas(); salvarLocal(); }
+
+    function registrarLancamentoEmTudo(item) { const itemNorm = { ...item, data: normalizarDataISO(item.data || hojeISO()), valor: Number(item.valor || 0) }; lancamentos.unshift(itemNorm); const d = calDiary[itemNorm.data] || adaptarLinhaDiarioBD(itemNorm.data, { dataISO: itemNorm.data }); if (itemNorm.tipo === "Entrada") { d.status = "Realizado"; const cat = (itemNorm.categoria || "").toLowerCase(); if (cat.includes("escola") || itemNorm.nucleo === "Escola") d.escola = Number(d.escola || 0) + itemNorm.valor; else if (cat.includes("gorjeta")) d.gorjeta = Number(d.gorjeta || 0) + itemNorm.valor; else { d.deliveroo = Number(d.deliveroo || 0) + itemNorm.valor; d.delivQtd = Number(d.delivQtd || 0) + 1; } } calDiary[itemNorm.data] = d; salvarLocal(); atualizarTela(); AgendaModulo.iniciar(calDiary); if (window.META_BR_ENV.isAppsScript || getApiUrl()) chamarBackend("lancarESincronizar", [itemNorm], { lancamento: itemNorm }).catch(() => {}); mostrarToast(`+${fmtGBP(itemNorm.valor, true)} salvo!`); }
+    function lancarRapido(nucleo, categoria, tipo, valor, descricao) { registrarLancamentoEmTudo({ data: hojeISO(), nucleo, categoria, tipo, valor: Number(valor), descricao }); }
+    function salvarLancamentoForm() { const data = normalizarDataISO(document.getElementById("inpData").value || hojeISO()), tipo = document.getElementById("inpTipo").value, nucleo = document.getElementById("inpNucleo").value, categoria = document.getElementById("inpCategoria").value || "Geral", valor = parseFloat(document.getElementById("inpValor").value) || 0, descricao = document.getElementById("inpDesc").value || categoria; if (valor <= 0) return mostrarToast("Informe um valor.", true); registrarLancamentoEmTudo({ data, nucleo, categoria, tipo, valor, descricao }); document.getElementById("inpValor").value = ""; document.getElementById("inpDesc").value = ""; irAba("inicio"); }
+    function abrirExtrato(filtro) { filtroExtratoAtual = filtro; document.getElementById("extratoTitulo").textContent = `Extrato • ${filtro}`; const lista = lancamentos.map((l, idx) => ({ ...l, data: normalizarDataISO(l.data), idx })).filter(l => filtro === "Todos" || l.tipo === filtro); document.getElementById("extratoLista").innerHTML = lista.length ? lista.map(l => `<div class="flex items-center justify-between p-2 rounded-xl bg-black/15 border border-white/10"><div><div class="font-bold">${l.descricao || l.categoria}</div><div class="text-[10px] opacity-70">${l.data} • ${l.nucleo}</div></div><div class="flex items-center gap-2"><strong class="${l.tipo === 'Entrada' ? 'text-emerald-400' : 'text-rose-400'}">${l.tipo === 'Entrada' ? '+' : '-'}${fmtGBP(l.valor, true)}</strong><button onclick="excluirLancamentoItem(${l.idx}, '${filtro}')" class="px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 text-[10px]">🗑️</button></div></div>`).join("") : `<div class="opacity-70">Sem lançamentos.</div>`; document.getElementById("modalExtrato").classList.add("active"); }
+    function excluirLancamentoItem(idx, filtroAtual) { lancamentos.splice(idx, 1); salvarLocal(); atualizarTela(); AgendaModulo.renderizar(); abrirExtrato(filtroAtual || "Todos"); }
+    function exportarExtratoPDF() { const lista = lancamentos.filter(l => filtroExtratoAtual === "Todos" || l.tipo === filtroExtratoAtual); const linhas = lista.map(l => `<tr><td>${normalizarDataISO(l.data)}</td><td>${l.nucleo}</td><td>${l.descricao || l.categoria}</td><td>${l.tipo}</td><td style="text-align:right">${l.tipo === "Entrada" ? "+" : "-"}${fmtGBP(l.valor, true)}</td></tr>`).join(""); const win = window.open("", "_blank"); if (!win) return alert("Permita pop-ups para gerar o PDF."); win.document.write(`<html><head><title>Extrato</title><style>body{font-family:Arial,sans-serif;padding:24px;color:#111}table{width:100%;border-collapse:collapse;margin-top:12px}th,td{border:1px solid #ddd;padding:8px;font-size:12px}th{background:#f3f4f6;text-align:left}</style></head><body><h2>${config.nomeApp} — Extrato (${filtroExtratoAtual})</h2><table><thead><tr><th>Data</th><th>Núcleo</th><th>Descrição</th><th>Tipo</th><th>Valor</th></tr></thead><tbody>${linhas}</tbody></table><script>window.onload=()=>{window.print();}<\/script></body></html>`); win.document.close(); }
+    function fecharModal(id) { document.getElementById(id)?.classList.remove("active"); }
+
+    function usarElevenLabsAtivo() {
+      return localStorage.getItem("gl_eleven_enabled") === "true";
+    }
+    function atualizarVisualToggleElevenLabs(ativo) {
+      const inp = document.getElementById("toggleElevenLabs");
+      const slider = document.getElementById("sliderElevenLabs");
+      const knob = document.getElementById("knobElevenLabs");
+      if (!inp || !slider || !knob) return;
+      inp.checked = ativo;
+      slider.style.background = ativo ? "var(--accent)" : "rgba(255,255,255,0.16)";
+      knob.style.transform = ativo ? "translateX(20px)" : "translateX(0)";
+    }
+    function salvarToggleElevenLabs(ativo) {
+      localStorage.setItem("gl_eleven_enabled", ativo ? "true" : "false");
+      atualizarVisualToggleElevenLabs(ativo);
+      mostrarToast(ativo ? "ElevenLabs ATIVADA" : "Voz nativa do navegador ATIVADA");
+    }
+
+    function preencherConfigInputs() {
+      document.getElementById("cfgApiUrl").value = getApiUrl();
+      document.getElementById("cfgNomeApp").value = config.nomeApp || "Meta Brasil 2027"; document.getElementById("cfgNomeLivre").value = config.nomeLivre || "Livre p/ Brasil";
+      document.getElementById("cfgNomeObj1").value = config.nomeObj1 || "🎫 Passagem"; document.getElementById("cfgNomeObj2").value = config.nomeObj2 || "✈️ Viagem";
+      document.getElementById("cfgNomeCenA").value = config.nomeCenA || "A — Recesso"; document.getElementById("cfgNomeCenB").value = config.nomeCenB || "B — Escola";
+      document.getElementById("cfgCenario").value = config.cenario || "A"; document.getElementById("cfgCotaFixaSem").value = config.cotaFixaSem || 231.25;
+      document.getElementById("cfgMetaDia").value = config.metaDiaAlvo || 45; document.getElementById("cfgMetaMin").value = config.metaDiaMin || 15;
+      document.getElementById("cfgDataPass").value = config.dataPassagem || "2027-02-08"; document.getElementById("cfgDataViag").value = config.dataViagem || "2027-04-08";
+      document.getElementById("cfgMetaPass").value = config.metaPassagem || 1375; document.getElementById("cfgMetaGlob").value = config.metaGlobal || 2796.5;
+      document.getElementById("cfgReservaPCX").value = config.reservaPCX || 300; document.getElementById("cfgCambioBrl").value = config.cambioBrl || 7.20;
+      document.getElementById("cfgGeminiKey").value = localStorage.getItem(GEMINI_KEY_STORAGE) || config.geminiKey || ""; document.getElementById("modoMidiaSelect").value = modoMidiaAtual();
+      document.getElementById("cfgElevenVoiceId").value = localStorage.getItem("gl_eleven_voice_id") || "";
+      document.getElementById("cfgElevenKey").value = localStorage.getItem("gl_eleven_api_key") || "";
+      atualizarVisualToggleElevenLabs(usarElevenLabsAtivo());
+    }
+    function salvarNomes() { config.nomeApp = document.getElementById("cfgNomeApp").value.trim() || "Meta Brasil 2027"; config.nomeLivre = document.getElementById("cfgNomeLivre").value.trim() || "Livre p/ Brasil"; config.nomeObj1 = document.getElementById("cfgNomeObj1").value.trim() || "🎫 Passagem"; config.nomeObj2 = document.getElementById("cfgNomeObj2").value.trim() || "✈️ Viagem"; config.nomeCenA = document.getElementById("cfgNomeCenA").value.trim() || "A — Recesso"; config.nomeCenB = document.getElementById("cfgNomeCenB").value.trim() || "B — Escola"; salvarLocal(); atualizarTela(); mostrarToast("Nomes atualizados!"); }
+    function salvarParametros() { config.cenario = document.getElementById("cfgCenario").value; config.cotaFixaSem = parseFloat(document.getElementById("cfgCotaFixaSem").value) || 0; config.metaDiaAlvo = parseFloat(document.getElementById("cfgMetaDia").value) || 45; config.metaDiaMin = parseFloat(document.getElementById("cfgMetaMin").value) || 15; config.dataPassagem = document.getElementById("cfgDataPass").value || "2027-02-08"; config.dataViagem = document.getElementById("cfgDataViag").value || "2027-04-08"; atualizarTela(); salvarLocal(); mostrarToast("Parâmetros salvos!"); }
+    function salvarCambio() { config.cambioBrl = parseFloat(document.getElementById("cfgCambioBrl").value) || 7.20; atualizarTela(); salvarLocal(); mostrarToast("Câmbio salvo!"); }
+    function salvarMetas() { config.metaPassagem = parseFloat(document.getElementById("cfgMetaPass").value) || 1375; config.metaGlobal = parseFloat(document.getElementById("cfgMetaGlob").value) || 2796.5; config.reservaPCX = parseFloat(document.getElementById("cfgReservaPCX").value) || 300; atualizarTela(); salvarLocal(); mostrarToast("Metas salvas!"); }
+    function salvarGeminiKey() { const k = (document.getElementById("cfgGeminiKey").value || "").trim(); localStorage.setItem(GEMINI_KEY_STORAGE, k); config.geminiKey = k; salvarLocal(); mostrarToast("Chave salva!"); }
+    function limparGeminiKey() { localStorage.removeItem(GEMINI_KEY_STORAGE); config.geminiKey = ""; document.getElementById("cfgGeminiKey").value = ""; salvarLocal(); }
+    function salvarElevenConfig() { localStorage.setItem("gl_eleven_voice_id", (document.getElementById("cfgElevenVoiceId").value || "").trim()); localStorage.setItem("gl_eleven_api_key", (document.getElementById("cfgElevenKey").value || "").trim()); mostrarToast("Voz ElevenLabs salva!"); }
+    function limparElevenConfig() { localStorage.removeItem("gl_eleven_voice_id"); localStorage.removeItem("gl_eleven_api_key"); document.getElementById("cfgElevenVoiceId").value = ""; document.getElementById("cfgElevenKey").value = ""; mostrarToast("Voz ElevenLabs removida (usando voz do aparelho)."); }
+
+    function preencherPCXInputs() { document.getElementById("pcxModelo").value = pcxData.modelo || "Honda PCX 125"; document.getElementById("pcxPlaca").value = pcxData.placa || "RF68 MKP"; document.getElementById("pcxMilhasAtual").value = pcxData.milhasAtual || 0; document.getElementById("pcxOleoUltima").value = pcxData.oleoUltima || 0; document.getElementById("pcxOleoIntervalo").value = pcxData.oleoIntervalo || 2000; document.getElementById("pcxSeguro").value = pcxData.seguro || ""; document.getElementById("pcxMot").value = pcxData.mot || ""; document.getElementById("pcxTaxa").value = pcxData.taxa || ""; }
+    function salvarDadosPCX() { pcxData.modelo = (document.getElementById("pcxModelo").value || "Honda PCX 125").trim(); pcxData.placa = (document.getElementById("pcxPlaca").value || "RF68 MKP").trim().toUpperCase(); pcxData.milhasAtual = parseFloat(document.getElementById("pcxMilhasAtual").value) || 0; pcxData.oleoUltima = parseFloat(document.getElementById("pcxOleoUltima").value) || 0; pcxData.oleoIntervalo = parseFloat(document.getElementById("pcxOleoIntervalo").value) || 2000; renderPCX(); salvarLocal(); mostrarToast("Dados da PCX salvos!"); }
+    function marcarTrocaOleoAgora() { const atual = parseFloat(document.getElementById("pcxMilhasAtual").value) || pcxData.milhasAtual || 0; pcxData.milhasAtual = atual; pcxData.oleoUltima = atual; renderPCX(); salvarLocal(); mostrarToast(`Óleo trocado em ${atual} mi!`); }
+    function salvarDocsPCX() { pcxData.seguro = document.getElementById("pcxSeguro").value; pcxData.mot = document.getElementById("pcxMot").value; pcxData.taxa = document.getElementById("pcxTaxa").value; renderPCX(); salvarLocal(); mostrarToast("Vencimentos salvos!"); }
+    function registrarAbastecimento() { const litros = parseFloat(document.getElementById("abastLitros").value) || 0, valor = parseFloat(document.getElementById("abastValor").value) || 0, posto = (document.getElementById("abastPosto").value || "Posto").trim(); if (valor <= 0) return mostrarToast("Informe o valor.", true); pcxData.abastecimentos = [{ data: hojeISO(), litros, valor, posto, milhas: pcxData.milhasAtual || 0 }, ...(pcxData.abastecimentos || [])].slice(0, 20); document.getElementById("abastLitros").value = ""; document.getElementById("abastValor").value = ""; document.getElementById("abastPosto").value = ""; registrarLancamentoEmTudo({ data: hojeISO(), nucleo: "PCX", categoria: "Combustível", tipo: "Saída", valor, descricao: `Abastecimento ${posto} (${litros}L)` }); }
+    function resetChecklistItem(idx) { pcxData.checklist[idx].ultima = Number(pcxData.milhasAtual || 0); renderPCX(); salvarLocal(); }
+    function abrirFotoPainelPCX() { document.getElementById("pcxPainelInput")?.click(); }
+    function configurarFotoPainelPCX() { const inp = document.getElementById("pcxPainelInput"); if (!inp) return; inp.onchange = e => { const file = e.target.files[0]; if (!file) return; const reader = new FileReader(); reader.onload = async ev => { const img = new Image(); img.onload = async () => { const canvas = document.createElement("canvas"); const w = 720; canvas.width = w; canvas.height = img.height * (w / img.width); canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height); const dataUrl = canvas.toDataURL("image/jpeg", 0.78), base64 = dataUrl.split(",")[1]; const statusEl = document.getElementById("pcxLeituraStatus"); statusEl.textContent = "🤖 Lendo milhas..."; let milhasLidas = null; const key = (localStorage.getItem(GEMINI_KEY_STORAGE) || config.geminiKey || "").trim(); if (key) { try { const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(key)}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ contents: [{ parts: [{ text: "Leia o odômetro (milhas totais). Responda APENAS o número." }, { inlineData: { mimeType: "image/jpeg", data: base64 } }] }] }) }); const json = await res.json(); const num = parseFloat((json?.candidates?.[0]?.content?.parts?.[0]?.text || "").replace(/[^\d.]/g, "")); if (!isNaN(num) && num > 0) milhasLidas = num; } catch (err) {} } if (milhasLidas === null) milhasLidas = parseFloat(prompt("Digite as milhas do painel:", String(pcxData.milhasAtual || ""))); if (isNaN(milhasLidas) || milhasLidas <= 0) { statusEl.textContent = "Cancelado."; return; } const anterior = Number(pcxData.milhasAtual || 0), delta = anterior > 0 ? Math.max(0, milhasLidas - anterior) : 0; pcxData.milhasAtual = milhasLidas; pcxData.historico = [{ data: hojeISO(), hora: horaAtual(), milhas: milhasLidas, delta, foto: dataUrl }, ...(pcxData.historico || [])].slice(0, 20); preencherPCXInputs(); renderPCX(); salvarLocal(); statusEl.textContent = `✅ ${milhasLidas} mi (+${delta} mi).`; }; img.src = ev.target.result; }; reader.readAsDataURL(file); e.target.value = ""; }; }
+    function renderPCX() { const regHoje = calDiary[hojeISO()] || {}; const mDel = Number(regHoje.milhasDelivery || 0), mTot = Number(regHoje.milhasPcxTotal || 0), mPess = Math.max(0, mTot - mDel); const ganhoHoje = Number(regHoje.deliveroo || 0) + Number(regHoje.gorjeta || 0); document.getElementById("pcxMDel").textContent = mDel.toFixed(1) + " mi"; document.getElementById("pcxMTot").textContent = mTot.toFixed(1) + " mi"; document.getElementById("pcxMPess").textContent = mPess.toFixed(1) + " mi"; document.getElementById("effMilhaPCX").textContent = mDel > 0 ? `£${(ganhoHoje / mDel).toFixed(2)}/mi` : "£0.00/mi"; document.getElementById("inpMilhasDelPCX").value = mDel || ""; document.getElementById("inpMilhasTotPCX").value = mTot || ""; const atual = Number(pcxData.milhasAtual || 0), ultima = Number(pcxData.oleoUltima || 0), intervalo = Number(pcxData.oleoIntervalo || 2000), restante = (ultima + intervalo) - atual; document.getElementById("pcxOleoAlerta").textContent = atual === 0 && ultima === 0 ? `🛵 ${pcxData.modelo} (${pcxData.placa})` : restante <= 0 ? `🚨 TROCA DE ÓLEO VENCIDA! (${Math.abs(restante).toFixed(0)} mi)` : restante <= 200 ? `⚠️ ÓLEO PRÓXIMO! Faltam ${restante.toFixed(0)} mi.` : `✅ Óleo em dia • Faltam ${restante.toFixed(0)} mi.`; const hist = pcxData.historico || [], totDelta = hist.reduce((a, b) => a + Number(b.delta || 0), 0), gastosPCX = lancamentos.filter(l => l.nucleo === "PCX" && l.tipo === "Saída").reduce((a, b) => a + Number(b.valor || 0), 0); document.getElementById("pcxDeltaTrabalho").textContent = `${(hist[0]?.delta || 0).toFixed(1)} mi`; document.getElementById("pcxCustoMilha").textContent = fmtGBP(totDelta > 0 ? gastosPCX / totDelta : 0, true); document.getElementById("pcxRestanteOleo").textContent = `${restante.toFixed(0)} mi`; document.getElementById("pcxHistoricoPainel").innerHTML = hist.length ? hist.map(h => `<div class="flex items-center gap-2 p-2 rounded-xl bg-black/20 border border-white/10">${h.foto ? `<img src="${h.foto}" class="w-10 h-10 rounded-lg object-cover shrink-0">` : ""}<div><div class="font-bold">${Number(h.milhas).toFixed(0)} mi (+${Number(h.delta || 0).toFixed(1)})</div><div class="text-[10px] opacity-70">${h.data} • ${h.hora}</div></div></div>`).join("") : `<div class="opacity-65">Nenhuma foto de painel.</div>`; const abast = pcxData.abastecimentos || []; document.getElementById("pcxAbastResumo").textContent = abast.length ? `Último: ${abast[0].posto} (${abast[0].litros}L • ${fmtGBP(abast[0].valor, true)})` : "Sem abastecimentos."; document.getElementById("pcxDocsAlerta").textContent = [pcxData.seguro && "Seguro: " + pcxData.seguro, pcxData.mot && "MOT: " + pcxData.mot, pcxData.taxa && "Taxa: " + pcxData.taxa].filter(Boolean).join(" • ") || "Sem datas."; document.getElementById("pcxChecklist").innerHTML = (pcxData.checklist || []).map((c, i) => { const rest = (Number(c.ultima || 0) + Number(c.intervalo || 5000)) - atual; return `<div class="flex items-center justify-between p-2 rounded-xl bg-black/15 border border-white/10"><div><div class="font-bold">${c.nome}</div><div class="text-[10px] opacity-70">Restam ${rest.toFixed(0)} mi</div></div><button onclick="resetChecklistItem(${i})" class="px-2 py-1 rounded bg-white/10 text-[10px]">Zerar</button></div>`; }).join(""); }
+
+    /* Barra Flutuante & Bolha Temática */
+    let autoFalar = true, liveAtivo = false, falandoAgora = false, recLive = null, auroraCtx = null, auroraRaf = null, audioElevenAtual = null, gMicAtivo = true;
+    const chatHistorico = [];
+
+    function lerContextoRapidoTela() {
+      const falta = document.getElementById("faltaDia")?.textContent || "";
+      const aba = document.querySelector(".tab-page.active")?.id?.replace("tab-", "") || "inicio";
+      return `Aba ${aba} • ${falta || "Pronto para ajudar"}`;
+    }
+    function abrirGDock() {
+      document.getElementById("geminiDockBar")?.classList.add("open");
+      document.getElementById("fabGemini")?.classList.add("hidden-bubble");
+      const callout = document.getElementById("gCallout");
+      if (callout) callout.textContent = "Sugestão: " + lerContextoRapidoTela();
+      if (gMicAtivo) iniciarLive();
+    }
+    function fecharGDock() {
+      document.getElementById("geminiDockBar")?.classList.remove("open");
+      document.getElementById("gDrawer")?.classList.remove("open");
+      document.getElementById("fabGemini")?.classList.remove("hidden-bubble");
+      pararLive();
+    }
+    function toggleGDrawer() { document.getElementById("gDrawer")?.classList.toggle("open"); }
+    function toggleGMic() {
+      gMicAtivo = !gMicAtivo;
+      const btn = document.getElementById("gMicBtn");
+      btn?.classList.toggle("live-glow", gMicAtivo);
+      const callout = document.getElementById("gCallout");
+      if (gMicAtivo) {
+        if (callout) callout.textContent = "Microfone ativo — ouvindo...";
+        iniciarLive();
+      } else {
+        if (callout) callout.textContent = "Microfone mudo.";
+        pararLive();
+      }
+    }
+    function onDrawerFile(input, tipo) {
+      const file = input?.files?.[0];
+      if (!file) return;
+      document.getElementById("gDrawer")?.classList.remove("open");
+      const callout = document.getElementById("gCallout");
+      if (callout) callout.textContent = `Enviando ${tipo}: ${file.name}...`;
+      if (typeof window.onBubbleMediaSelected === "function") window.onBubbleMediaSelected(file, tipo);
+      input.value = "";
+    }
+    async function enviarGeminiDock() {
+      const inp = document.getElementById("gInput");
+      const txt = (inp?.value || "").trim();
+      if (!txt) return;
+      inp.value = "";
+      await enviarGemini(txt, true);
+    }
+
+    async function ligarAuroraAudio() {
+      try {
+        if (!navigator.mediaDevices?.getUserMedia) return;
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        auroraCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const src = auroraCtx.createMediaStreamSource(stream);
+        const analyser = auroraCtx.createAnalyser(); analyser.fftSize = 256; src.connect(analyser);
+        const data = new Uint8Array(analyser.frequencyBinCount); const fab = document.getElementById("fabGemini");
+        const tick = () => { if (!liveAtivo) return; analyser.getByteFrequencyData(data); const avg = data.reduce((a, b) => a + b, 0) / data.length; const norm = Math.min(1, avg / 90); fab.style.setProperty("--aurora-scale", (1 + norm * 0.22).toFixed(3)); fab.style.setProperty("--aurora-lvl", Math.round(norm * 26) + "px"); auroraRaf = requestAnimationFrame(tick); };
+        tick();
+      } catch (e) {}
+    }
+    function desligarAuroraAudio() { cancelAnimationFrame(auroraRaf); try { auroraCtx?.close(); } catch (e) {} auroraCtx = null; const fab = document.getElementById("fabGemini"); fab?.style.setProperty("--aurora-scale", "1"); fab?.style.setProperty("--aurora-lvl", "0px"); }
+
+    function configurarDockArrastavel() {
+      const fab = document.getElementById("fabGemini"); const dock = document.getElementById("geminiDockBar"); if (!fab || !dock) return;
+      const savedSide = localStorage.getItem("geminiDockSide") || "right";
+      fab.classList.toggle("dock-left", savedSide === "left");
+      const navOffset = 74;
+      let dragging = false, moved = false, startX = 0, startY = 0;
+      fab.addEventListener("pointerdown", (e) => { dragging = true; moved = false; startX = e.clientX; startY = e.clientY; fab.classList.add("dragging"); fab.setPointerCapture(e.pointerId); });
+      fab.addEventListener("pointermove", (e) => { if (!dragging) return; const dx = e.clientX - startX, dy = e.clientY - startY; if (Math.hypot(dx, dy) > 8) moved = true; if (!moved) return; const maxY = window.innerHeight - 140; const nextBottom = Math.max(navOffset, Math.min(maxY, window.innerHeight - e.clientY - 28)); fab.style.bottom = nextBottom + "px"; dock.style.bottom = (nextBottom - 4) + "px"; const isLeft = e.clientX < window.innerWidth / 2; fab.classList.toggle("dock-left", isLeft); });
+      const finishDrag = () => { if (!dragging) return; dragging = false; fab.classList.remove("dragging"); if (moved) localStorage.setItem("geminiDockSide", fab.classList.contains("dock-left") ? "left" : "right"); else abrirGDock(); };
+      fab.addEventListener("pointerup", finishDrag); fab.addEventListener("pointercancel", finishDrag);
+    }
+
+    function falarTexto(txt) {
+      if (!autoFalar || !txt) return;
+      const fallbackNativo = (motivo) => {
+        if (motivo) mostrarToast("ElevenLabs: " + motivo, true);
+        if (!("speechSynthesis" in window)) return;
+        window.speechSynthesis.cancel();
+        const limpo = String(txt).replace(/\*\*/g, "").replace(/[*_`#]/g, "").trim();
+        const u = new SpeechSynthesisUtterance(limpo);
+        u.lang = "pt-BR";
+        falandoAgora = true;
+        u.onend = u.onerror = () => { falandoAgora = false; if (liveAtivo && gMicAtivo) iniciarLoopEscuta(); };
+        window.speechSynthesis.speak(u);
+      };
+      if (!usarElevenLabsAtivo()) return fallbackNativo("");
+      const voiceId = (localStorage.getItem("gl_eleven_voice_id") || "").trim();
+      const elevenKey = (localStorage.getItem("gl_eleven_api_key") || "").trim();
+      if (!voiceId) return fallbackNativo("Voice ID vazio nas Configs.");
+      if (!window.META_BR_ENV.isAppsScript && !getApiUrl()) return fallbackNativo("Sem URL /exec.");
+      chamarBackend("falarComElevenLabs", [txt, voiceId, elevenKey], { texto: txt, voiceId, elevenKey })
+        .then(res => {
+          const b64 = res && (res.base64 || res.audioBase64);
+          if (res && res.ok && b64) {
+            if (audioElevenAtual) audioElevenAtual.pause();
+            audioElevenAtual = new Audio(`data:${res.mimeType || "audio/mpeg"};base64,${b64}`);
+            falandoAgora = true;
+            audioElevenAtual.onended = audioElevenAtual.onerror = () => { falandoAgora = false; if (liveAtivo && gMicAtivo) iniciarLoopEscuta(); };
+            audioElevenAtual.play().catch(() => fallbackNativo("Navegador bloqueou o áudio."));
+          } else fallbackNativo((res && (res.erro || res.motivo)) || "Resposta sem áudio.");
+        })
+        .catch(err => fallbackNativo((err && err.message) || "Falha no backend."));
+    }
+
+    function iniciarLive() { const SR = window.SpeechRecognition || window.webkitSpeechRecognition; liveAtivo = true; ligarAuroraAudio(); if (!SR) return; iniciarLoopEscuta(); }
+    function iniciarLoopEscuta() { if (!liveAtivo || !gMicAtivo || falandoAgora) return; const SR = window.SpeechRecognition || window.webkitSpeechRecognition; try { try { recLive?.abort(); } catch (e) {} recLive = new SR(); recLive.lang = "pt-BR"; recLive.continuous = false; recLive.interimResults = true; recLive.onresult = e => { let parcial = "", finalTxt = ""; for (let i = e.resultIndex; i < e.results.length; i++) { const t = e.results[i][0].transcript; if (e.results[i].isFinal) finalTxt += t; else parcial += t; } const callout = document.getElementById("gCallout"); if (callout) callout.textContent = (finalTxt || parcial).trim() || "Ouvindo..."; if (finalTxt.trim()) enviarGemini(finalTxt.trim(), true); }; recLive.onend = () => { if (liveAtivo && gMicAtivo && !falandoAgora) setTimeout(iniciarLoopEscuta, 350); }; recLive.onerror = () => { if (liveAtivo && gMicAtivo && !falandoAgora) setTimeout(iniciarLoopEscuta, 800); }; recLive.start(); } catch (err) {} }
+    function pararLive() { liveAtivo = false; desligarAuroraAudio(); try { recLive?.abort(); } catch (e) {} if (audioElevenAtual) audioElevenAtual.pause(); if ("speechSynthesis" in window) window.speechSynthesis.cancel(); }
+
+    async function enviarGemini(textoDireto, viaLive = false) {
+      const q = (textoDireto || "").trim() || (telaContextoBase64 ? "Analise o que está nesta tela e dê uma sugestão prática." : "");
+      if (!q) return;
+      const callout = document.getElementById("gCallout");
+      const replyEl = document.getElementById("liveReply");
+      if (callout) callout.textContent = "Pensando...";
+      if (replyEl) replyEl.textContent = "Pensando...";
+      chatHistorico.push({ role: "user", text: q });
+      const key = (localStorage.getItem(GEMINI_KEY_STORAGE) || config.geminiKey || "").trim();
+      const abaAtiva = document.querySelector(".tab-page.active")?.id || "tab-inicio";
+      const contextoTela = {
+        app: config.nomeApp, aba: abaAtiva,
+        faltaHoje: document.getElementById("faltaDia").textContent,
+        cenario: config.cenario, cambioBrl: config.cambioBrl,
+        pcxMilhas: pcxData.milhasAtual || 0
+      };
+
+      if ((window.META_BR_ENV.isAppsScript || getApiUrl()) && !telaContextoBase64) {
+        chamarBackend("consultarCoachGeminiLive", [q, contextoTela, key], { pergunta: q, contexto: contextoTela, apiKey: key })
+          .then(res => {
+            const msg = res?.ok ? res.resposta : (res?.erro || "Não entendi, pode repetir?");
+            if (callout) callout.textContent = msg;
+            if (replyEl) replyEl.textContent = msg;
+            chatHistorico.push({ role: "model", text: msg });
+            if (res?.ok) falarTexto(msg);
+          })
+          .catch(() => {
+            const msg = "Erro ao conectar com o Coach na planilha.";
+            if (callout) callout.textContent = msg;
+            if (replyEl) replyEl.textContent = msg;
+          });
+        return;
+      }
+
+      if (!key) {
+        const fb = `Hoje: ${contextoTela.faltaHoje}. PCX em ${contextoTela.pcxMilhas} milhas.`;
+        if (callout) callout.textContent = fb;
+        if (replyEl) replyEl.textContent = fb;
+        chatHistorico.push({ role: "model", text: fb });
+        if (viaLive || autoFalar) falarTexto(fb); return;
+      }
+      try {
+        const resumo = `App ${config.nomeApp}, aba ${abaAtiva}, ${contextoTela.faltaHoje}, câmbio £1=R$${config.cambioBrl}, PCX ${contextoTela.pcxMilhas} mi.`;
+        const parts = [{ text: `Responda bem curto e natural em português (máx 2 frases). Contexto: ${resumo}. Pergunta: ${q}` }];
+        if (telaContextoBase64) parts.push({ inlineData: { mimeType: "image/jpeg", data: telaContextoBase64 } });
+        const contents = [...chatHistorico.slice(-5).map(m => ({ role: m.role, parts: [{ text: m.text }] })), { role: "user", parts }];
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(key)}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ contents }) });
+        const data = await res.json();
+        const txt = data?.candidates?.[0]?.content?.parts?.[0]?.text || "Não entendi, pode repetir?";
+        if (callout) callout.textContent = txt;
+        if (replyEl) replyEl.textContent = txt;
+        chatHistorico.push({ role: "model", text: txt });
+        falarTexto(txt);
+      } catch (e) {
+        const msg = "Erro ao conectar com a IA.";
+        if (callout) callout.textContent = msg;
+        if (replyEl) replyEl.textContent = msg;
+      }
+    }
+
+    const AgendaModulo = (() => {
+      let dados = {}, anoRef = new Date().getFullYear(), mesRef = new Date().getMonth(), diaAtual = new Date().getDate(), fotosOn = true, horasOn = true, ultimoToque = 0;
+      let mediaRecorder = null, audioChunks = [], gravandoAudio = false, storySlides = [], storyIdx = 0;
+      const urlCache = new Map(), nomesMes = ["Jan","Fev","Mar","Abr","Mai","Jun","Jul","Ago","Set","Out","Nov","Dez"];
+      const pad = n => String(n).padStart(2, "0"), chaveDia = d => `${anoRef}-${pad(mesRef + 1)}-${pad(d)}`;
+      function garantirDia(d) { const iso = chaveDia(d); if (!dados[iso]) dados[iso] = adaptarLinhaDiarioBD(iso, { dia: d, dataISO: iso, status: "Previsão", horas: "0h" }); if (!Array.isArray(dados[iso].midias)) dados[iso].midias = []; return dados[iso]; }
+      function diffHoras(ini, fim) { if (!ini || !fim) return 0; const [h1, m1] = ini.split(":").map(Number), [h2, m2] = fim.split(":").map(Number); const d = (h2 * 60 + m2) - (h1 * 60 + m1); return d > 0 ? d / 60 : 0; }
+      function calcTurno(modo, taxa, qtd, h) { const t = Number(taxa || 0), q = Number(qtd || 0); return modo === "hora" ? t * (h > 0 ? h : q) : modo === "unidade" ? t * q : t; }
+      function iniciar(ext = null) { if (ext) dados = { ...dados, ...ext }; configurarCamera(); configurarVideo(); selecionar(diaAtual); }
+      function mudarMes(delta) { mesRef += delta; if (mesRef < 0) { mesRef = 11; anoRef--; } if (mesRef > 11) { mesRef = 0; anoRef++; } diaAtual = 1; selecionar(1); }
+      function extratoDoDia(iso) { const n = normalizarDataISO(iso); return lancamentos.filter(l => normalizarDataISO(l.data) === n); }
+      function renderizar() { const grid = document.getElementById("agGrid"); if (!grid) return; document.getElementById("agMesAno").textContent = `${nomesMes[mesRef]} ${anoRef}`; grid.classList.toggle("ag-hide-photos", !fotosOn); grid.classList.toggle("ag-hide-hours", !horasOn); const first = new Date(anoRef, mesRef, 1).getDay(), totalDias = new Date(anoRef, mesRef + 1, 0).getDate(); let r = 0, p = 0, f = 0, html = Array(first).fill("<div></div>").join(""); for (let d = 1; d <= totalDias; d++) { const item = garantirDia(d), ext = extratoDoDia(item.dataISO); const isV = (item.status === "Realizado" || (Number(item.escola||0)+Number(item.deliveroo||0)+Number(item.gorjeta||0)) > 0 || ext.some(l => l.tipo === "Entrada")); if (isV) r++; else if (item.status === "Folga") f++; else p++; html += `<div class="ag-cell ${d===diaAtual?"selected":""} ${isV?"realizado":""}">${item.foto?`<img src="${item.foto}" class="ag-cell-bg"><div class="ag-cell-ov"></div>`:""}<div class="ag-cell-top"><span>${d}</span><span class="ag-dot-green"></span></div><div class="ag-cell-hrs">${item.status==="Folga"?"Folga":item.horas}</div></div>`; } grid.innerHTML = html; grid.querySelectorAll(".ag-cell").forEach((el, idx) => { const d = idx + 1; el.onclick = () => { const now = Date.now(); selecionar(d); if (now - ultimoToque < 320) abrirModal(); ultimoToque = now; }; }); document.getElementById("agCntReal").textContent = r; document.getElementById("agCntPrev").textContent = p; document.getElementById("agCntFolg").textContent = f; }
+      async function renderMidiasEm(cid, item) { const box = document.getElementById(cid); if (!box) return; if (!item.midias?.length) { box.innerHTML = ""; return; } let html = ""; for (const m of item.midias) { let url = urlCache.get(m.id); if (!url) { const rec = await MediaStore.get(m.id); if (rec?.blob) { url = URL.createObjectURL(rec.blob); urlCache.set(m.id, url); } } if (!url) continue; const tag = m.kind === "audio" ? `<audio controls src="${url}" style="width:100%;height:32px;"></audio>` : `<video controls playsinline src="${url}" style="width:100%;max-height:170px;border-radius:8px;"></video>`; html += `<div class="ag-media-box"><div class="flex justify-between text-[10px] mb-1"><span>${m.kind==="audio"?"🎙️ Voz":"🎥 Vídeo"}</span><button onclick="AgendaModulo.removerMidia('${m.id}')" class="text-rose-300">🗑️</button></div>${tag}</div>`; } box.innerHTML = html; }
+      function selecionar(d) { diaAtual = d; const item = garantirDia(d), ext = extratoDoDia(item.dataISO), somaTurnos = Number(item.escola||0)+Number(item.deliveroo||0)+Number(item.gorjeta||0), verde = (item.status === "Realizado" || somaTurnos > 0 || ext.some(l => l.tipo === "Entrada")); document.getElementById("agPanel").classList.toggle("realizado", verde); document.getElementById("agPanelTitle").textContent = `Diário • ${pad(d)}/${pad(mesRef+1)}/${anoRef}`; document.getElementById("agPanelBadge").textContent = verde ? "Realizado" : item.status; document.getElementById("agPanelTotal").textContent = `Total: ${horasOn ? item.horas + " • " : ""}${fmtGBP(somaTurnos, true)}`; document.getElementById("agPanelFrase").textContent = item.frase || FRASES_MOTIVACIONAIS[0]; document.getElementById("agRowEscola").textContent = fmtGBP(item.escola || 0, true); document.getElementById("agRowDeliv").textContent = fmtGBP(item.deliveroo || 0, true); document.getElementById("agRowMilhas").textContent = `${Number(item.milhasDelivery||0).toFixed(1)} / ${Number(item.milhasPcxTotal||0).toFixed(1)} / ${Number(item.milhasPessoais||0).toFixed(1)} mi`; document.getElementById("agPanelClima").textContent = `Clima: ${item.clima || "Seco"}`; document.getElementById("agPanelNota").textContent = item.nota ? `📝 ${item.nota}` : ""; document.getElementById("agPanelExtrato").innerHTML = ext.map(l => `<div class="ag-row"><span>${l.descricao||l.categoria}</span><strong>${fmtGBP(l.valor, true)}</strong></div>`).join(""); document.getElementById("agPillReal").classList.toggle("active", verde); document.getElementById("agPillPrev").classList.toggle("active", !verde && item.status === "Previsão"); document.getElementById("agPillFolg").classList.toggle("active", !verde && item.status === "Folga"); const img = document.getElementById("agThumbImg"), ico = document.getElementById("agThumbIcon"); img.style.display = item.foto ? "block" : "none"; ico.style.display = item.foto ? "none" : "block"; if (item.foto) img.src = item.foto; renderMidiasEm("agPanelMedia", item); renderizar(); }
+      function recalcularTurnos() { const hE = diffHoras(document.getElementById("agEscIni").value, document.getElementById("agEscFim").value), hD = diffHoras(document.getElementById("agDelIni").value, document.getElementById("agDelFim").value); document.getElementById("agEscSub").textContent = fmtGBP(calcTurno(document.getElementById("agEscModo").value, document.getElementById("agEscTaxa").value, document.getElementById("agEscQtd").value, hE), true); document.getElementById("agDelSub").textContent = fmtGBP(calcTurno(document.getElementById("agDelModo").value, document.getElementById("agDelTaxa").value, document.getElementById("agDelQtd").value, hD), true); if (hE + hD > 0) document.getElementById("agInpHoras").value = (hE + hD).toFixed(1) + "h"; }
+      function atualizarEstadoGravacaoUI() { ["agBtnRecPanel", "agBtnRecModal"].forEach(id => { const el = document.getElementById(id); if (!el) return; el.classList.toggle("recording", gravandoAudio); el.textContent = gravandoAudio ? "⏹️ Parar" : "🎙️ Voz"; }); }
+      function enviarBase64DriveSeAtivo(base64, nome, mime, iso, tipoLista) { if (modoMidiaAtual() !== "drive" || (!window.META_BR_ENV.isAppsScript && !getApiUrl())) return; chamarBackend("uploadMidiaDrive", [base64, nome, mime, iso], { tipo: tipoLista, nome, mimeType: mime, dataUrl: base64, dataISO: iso }).then(up => { if (!up?.url) return; const reg = calDiary[iso] || adaptarLinhaDiarioBD(iso, { dataISO: iso }); const chave = tipoLista === "video" ? "videosLinks" : tipoLista === "audio" ? "audiosLinks" : "fotosLinks"; reg[chave] = [...(reg[chave] || []), up.url]; calDiary[iso] = reg; salvarLocal(); chamarBackend("salvarDiarioBD", [montarPayloadDiarioBD(reg)], { registro: montarPayloadDiarioBD(reg) }).catch(() => {}); }).catch(() => {}); }
+      async function alternarGravacaoAudio() { if (!gravandoAudio) { try { const stream = await navigator.mediaDevices.getUserMedia({ audio: true }); audioChunks = []; mediaRecorder = new MediaRecorder(stream); mediaRecorder.ondataavailable = e => audioChunks.push(e.data); mediaRecorder.onstop = async () => { stream.getTracks().forEach(t => t.stop()); const blob = new Blob(audioChunks, { type: "audio/webm" }); const item = garantirDia(diaAtual), id = `${item.dataISO}-audio-${Date.now()}`; await MediaStore.put(id, "audio", blob); item.midias.push({ id, kind: "audio" }); if (modoMidiaAtual() === "drive") { const reader = new FileReader(); reader.onload = () => enviarBase64DriveSeAtivo(reader.result, `${id}.webm`, "audio/webm", item.dataISO, "audio"); reader.readAsDataURL(blob); } enviarParaPlanilha(); selecionar(diaAtual); }; mediaRecorder.start(); gravandoAudio = true; atualizarEstadoGravacaoUI(); mostrarToast("Gravando voz..."); } catch (e) { mostrarToast("Permita o microfone.", true); } } else { mediaRecorder?.stop(); gravandoAudio = false; atualizarEstadoGravacaoUI(); } }
+      function abrirVideo() { document.getElementById("agVideoInput")?.click(); }
+      function configurarVideo() { const inp = document.getElementById("agVideoInput"); if (!inp) return; inp.onchange = async e => { const file = e.target.files[0]; if (!file) return; const item = garantirDia(diaAtual), id = `${item.dataISO}-video-${Date.now()}`; await MediaStore.put(id, "video", file); item.midias.push({ id, kind: "video" }); if (modoMidiaAtual() === "drive") { const reader = new FileReader(); reader.onload = () => enviarBase64DriveSeAtivo(reader.result, file.name || `${id}.mp4`, file.type || "video/mp4", item.dataISO, "video"); reader.readAsDataURL(file); } enviarParaPlanilha(); selecionar(diaAtual); e.target.value = ""; }; }
+      async function removerMidia(id) { const item = garantirDia(diaAtual); item.midias = item.midias.filter(m => m.id !== id); await MediaStore.remove(id); enviarParaPlanilha(); selecionar(diaAtual); }
+      async function abrirPreviewDia() { const item = garantirDia(diaAtual); storySlides = []; if (item.foto) storySlides.push({ kind: "foto", src: item.foto, caption: item.dataISO }); storySlides.push({ kind: "resumo", caption: `Fechamento ${item.dataISO}`, total: Number(item.escola||0)+Number(item.deliveroo||0)+Number(item.gorjeta||0) }); storyIdx = 0; document.getElementById("storyBars").style.gridTemplateColumns = `repeat(${storySlides.length},1fr)`; document.getElementById("storyBars").innerHTML = storySlides.map(()=>`<div class="story-bar"><i></i></div>`).join(""); document.getElementById("storyPreview").classList.add("open"); renderStorySlide(); }
+      function renderStorySlide() { const s = storySlides[storyIdx]; if (!s) return; document.getElementById("storyContador").textContent = `${storyIdx+1} / ${storySlides.length}`; document.getElementById("storyConteudo").innerHTML = s.kind === "foto" ? `<img src="${s.src}">` : `<div class="p-6 rounded-2xl bg-white/10 w-full"><div class="text-xs">${s.caption}</div><div class="text-4xl font-black">${fmtGBP(s.total, true)}</div></div>`; }
+      function proximoStory() { if (storyIdx < storySlides.length - 1) { storyIdx++; renderStorySlide(); } else fecharPreviewDia(); }
+      function anteriorStory() { if (storyIdx > 0) { storyIdx--; renderStorySlide(); } }
+      function fecharPreviewDia() { document.getElementById("storyPreview")?.classList.remove("open"); }
+      function mudarStatus(st) { garantirDia(diaAtual).status = st; selecionar(diaAtual); enviarParaPlanilha(); }
+      function novaFrase() { garantirDia(diaAtual).frase = FRASES_MOTIVACIONAIS[Math.floor(Math.random()*FRASES_MOTIVACIONAIS.length)]; selecionar(diaAtual); }
+      function abrirModal() { const item = garantirDia(diaAtual); document.body.classList.add("diary-modal-open"); document.getElementById("agModalTitle").textContent = `Diário • ${item.dataISO}`; document.getElementById("agEscModo").value = item.escolaModo || "fixo"; document.getElementById("agDelModo").value = item.delivModo || "fixo"; document.getElementById("agEscTaxa").value = item.escolaTaxa ?? item.escola ?? ""; document.getElementById("agDelTaxa").value = item.delivTaxa ?? item.deliveroo ?? ""; document.getElementById("agEscQtd").value = item.escolaQtd ?? 1; document.getElementById("agDelQtd").value = item.delivQtd ?? 1; document.getElementById("agInpMilhasDel").value = item.milhasDelivery || ""; document.getElementById("agInpMilhasTot").value = item.milhasPcxTotal || ""; document.getElementById("agInpHoras").value = item.horas || "0h"; document.getElementById("agInpClima").value = item.clima || "Seco"; document.getElementById("agInpGorjeta").value = item.gorjeta || ""; document.getElementById("agInpNota").value = item.nota || ""; const hImg = document.getElementById("agHeroImg"), hEmp = document.getElementById("agHeroEmpty"); hImg.style.display = item.foto ? "block" : "none"; hEmp.style.display = item.foto ? "none" : "block"; if (item.foto) hImg.src = item.foto; recalcularTurnos(); renderMidiasEm("agModalMedia", item); document.getElementById("agModalBg").classList.add("open"); }
+      function abrirCamera() { document.getElementById("agCameraInput")?.click(); }
+      function removerFoto() { garantirDia(diaAtual).foto = ""; selecionar(diaAtual); enviarParaPlanilha(); }
+      function excluirDia() { const item = garantirDia(diaAtual); if (!confirm(`Apagar ${item.dataISO}?`)) return; delete dados[item.dataISO]; delete calDiary[item.dataISO]; salvarLocal(); fecharModal(); selecionar(diaAtual); }
+      function configurarCamera() { const inp = document.getElementById("agCameraInput"); if (!inp) return; inp.onchange = e => { const file = e.target.files[0]; if (!file) return; const reader = new FileReader(); reader.onload = ev => { const item = garantirDia(diaAtual); item.foto = ev.target.result; enviarBase64DriveSeAtivo(ev.target.result, file.name || `foto_${item.dataISO}_${Date.now()}.jpg`, file.type || "image/jpeg", item.dataISO, "foto"); selecionar(diaAtual); enviarParaPlanilha(); }; reader.readAsDataURL(file); e.target.value = ""; }; }
+      function toggleFotos() { fotosOn = !fotosOn; document.getElementById("agFotoState").textContent = fotosOn ? "ON" : "OFF"; renderizar(); }
+      function toggleHoras() { horasOn = !horasOn; document.getElementById("agHoraState").textContent = horasOn ? "ON" : "OFF"; selecionar(diaAtual); }
+      function fecharModal() { document.body.classList.remove("diary-modal-open"); document.getElementById("agModalBg")?.classList.remove("open"); }
+      function salvar() { const item = garantirDia(diaAtual); const hE = diffHoras(document.getElementById("agEscIni").value, document.getElementById("agEscFim").value); const hD = diffHoras(document.getElementById("agDelIni").value, document.getElementById("agDelFim").value); item.escolaModo = document.getElementById("agEscModo").value || "fixo"; item.delivModo = document.getElementById("agDelModo").value || "fixo"; item.escolaTaxa = parseFloat(document.getElementById("agEscTaxa").value) || 0; item.delivTaxa = parseFloat(document.getElementById("agDelTaxa").value) || 0; item.escolaQtd = parseFloat(document.getElementById("agEscQtd").value) || 1; item.delivQtd = parseFloat(document.getElementById("agDelQtd").value) || 1; item.escola = item.escolaModo === "fixo" ? item.escolaTaxa : calcTurno(item.escolaModo, item.escolaTaxa, item.escolaQtd, hE); item.deliveroo = item.delivModo === "fixo" ? item.delivTaxa : calcTurno(item.delivModo, item.delivTaxa, item.delivQtd, hD); item.milhasDelivery = parseFloat(document.getElementById("agInpMilhasDel").value) || 0; item.milhasPcxTotal = parseFloat(document.getElementById("agInpMilhasTot").value) || 0; item.milhasPessoais = Math.max(0, Number((item.milhasPcxTotal - item.milhasDelivery).toFixed(2))); item.horas = document.getElementById("agInpHoras").value || "0h"; item.clima = document.getElementById("agInpClima").value || "Seco"; item.gorjeta = parseFloat(document.getElementById("agInpGorjeta").value) || 0; item.nota = document.getElementById("agInpNota").value || ""; if (item.escola > 0 || item.deliveroo > 0 || item.gorjeta > 0) item.status = "Realizado"; enviarParaPlanilha(); fecharModal(); selecionar(diaAtual); atualizarTela(); }
+      function enviarParaPlanilha() { const reg = garantirDia(diaAtual); calDiary[reg.dataISO] = { ...reg }; salvarLocal(); if (window.META_BR_ENV.isAppsScript || getApiUrl()) { const payload = montarPayloadDiarioBD(reg); chamarBackend("salvarDiarioBD", [payload], { registro: payload }).catch(() => {}); } }
+      return { iniciar, renderizar, mudarMes, selecionar, mudarStatus, novaFrase, abrirModal, fecharModal, recalcularTurnos, abrirCamera, abrirVideo, alternarGravacaoAudio, removerMidia, removerFoto, excluirDia, toggleFotos, toggleHoras, salvar, abrirPreviewDia, proximoStory, anteriorStory, fecharPreviewDia };
+    })();
+
+    document.addEventListener("DOMContentLoaded", () => {
+      carregarLocal();
+      window.META_BR_ENV.apiUrl = getApiUrl();
+      document.getElementById("inpData").value = hojeISO(); aplicarTema(config.tema || "glass");
+      preencherConfigInputs(); preencherPCXInputs(); configurarFotoPainelPCX(); configurarDockArrastavel(); atualizarTela(); AgendaModulo.iniciar(calDiary); sincronizarPlanilhaAgora();
+    });
+  </script>
+</body>
+</html>
