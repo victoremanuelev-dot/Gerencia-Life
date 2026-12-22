@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no viewport-fit=cover" />
   <title>Meta Brasil 2027</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
@@ -177,8 +177,25 @@
     .story-bar > i { display: block; height: 100%; width: 0%; background: #fff; transition: width 0.1s linear; }
     .story-stage { flex: 1; position: relative; display: flex; align-items: center; justify-content: center; overflow: hidden; padding: 12px; }
     .story-stage img, .story-stage video { max-width: 100%; max-height: 75vh; border-radius: 18px; object-fit: contain; }
+    :root {
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+}
+
+html, body {
+  padding-top: max(var(--safe-top), 28px) !important;
+  padding-bottom: max(var(--safe-bottom), 24px) !important;
+  padding-left: var(--safe-left) !important;
+  padding-right: var(--safe-right) !important;
+  box-sizing: border-box;
+}
+
 .g-bar, .g-dock-wrap, nav.bottom-nav, .bottom-bar {
-  padding-bottom: calc(env(safe-area-inset-bottom) + 8px);}
+  bottom: max(var(--safe-bottom), 16px) !important;
+}
+
   </style>
 </head>
 <body data-theme="glass">
