@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>Meta Brasil 2027</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
@@ -25,7 +25,16 @@
     body.diary-modal-open .g-dock-wrap { display: none !important; }
 
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-    body { margin: 0; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif; padding-bottom: 98px; min-height: 100vh; overflow-x: hidden; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+      padding-top: max(12px, env(safe-area-inset-top));
+      padding-bottom: calc(98px + env(safe-area-inset-bottom));
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
     .bg-orbs { position: fixed; inset: 0; pointer-events: none; z-index: -1; overflow: hidden; }
     .orb { position: absolute; border-radius: 9999px; filter: blur(75px); opacity: 0.9; }
     .orb-1 { width: 320px; height: 320px; top: -70px; left: -60px; background: var(--bg-orb-1); }
@@ -34,7 +43,12 @@
     .tab-page { display: none; }
     .tab-page.active { display: block; animation: fadeIn 0.2s ease; }
     @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
-    .nav-bar { background: var(--glass-strong); backdrop-filter: blur(26px) saturate(180%); border-top: 1px solid var(--border); }
+    .nav-bar {
+      background: var(--glass-strong);
+      backdrop-filter: blur(26px) saturate(180%);
+      border-top: 1px solid var(--border);
+      padding-bottom: env(safe-area-inset-bottom);
+    }
     .nav-btn { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 10px; color: var(--muted); padding: 9px 0; border: none; background: transparent; cursor: pointer; }
     .nav-btn.active { color: var(--accent); font-weight: 800; }
     .toggle-pill { display: grid; grid-template-columns: 1fr 1fr; background: rgba(15, 23, 42, 0.25); border: 1px solid var(--border); border-radius: 14px; padding: 3px; }
@@ -46,7 +60,7 @@
     .theme-chip.active { background: var(--accent); color: #082f49; border-color: transparent; }
 
     .g-bubble {
-      position: fixed; right: 16px; bottom: 78px; width: 58px; height: 58px;
+      position: fixed; right: 16px; bottom: calc(78px + env(safe-area-inset-bottom)); width: 58px; height: 58px;
       border-radius: 9999px; z-index: 96; cursor: grab; touch-action: none;
       border: 1.5px solid var(--border);
       background: radial-gradient(circle at 30% 25%, rgba(255,255,255,0.92), var(--accent) 52%, var(--glass-strong) 100%);
@@ -65,7 +79,7 @@
     }
 
     .g-dock-wrap {
-      position: fixed; left: 12px; right: 12px; bottom: 74px; z-index: 97;
+      position: fixed; left: 12px; right: 12px; bottom: calc(74px + env(safe-area-inset-bottom)); z-index: 97;
       max-width: 480px; margin: 0 auto; display: none; flex-direction: column; gap: 8px;
       animation: slideUpDock 0.2s ease;
     }
@@ -118,7 +132,7 @@
     body[data-theme="dia"] .field { background: rgba(255, 255, 255, 0.78); }
     .modal-bg { position: fixed; inset: 0; background: rgba(2, 6, 23, 0.65); backdrop-filter: blur(12px); display: none; align-items: flex-end; justify-content: center; z-index: 80; }
     .modal-bg.active { display: flex; }
-    .modal-box { width: 100%; max-width: 520px; max-height: 90vh; overflow-y: auto; background: var(--glass-strong); backdrop-filter: blur(28px) saturate(180%); border-top-left-radius: 26px; border-top-right-radius: 26px; border: 1px solid var(--border); padding: 18px; color: var(--text); }
+    .modal-box { width: 100%; max-width: 520px; max-height: 90vh; overflow-y: auto; background: var(--glass-strong); backdrop-filter: blur(28px) saturate(180%); border-top-left-radius: 26px; border-top-right-radius: 26px; border: 1px solid var(--border); padding: 18px; padding-bottom: calc(18px + env(safe-area-inset-bottom)); color: var(--text); }
     .row-item { display: flex; justify-content: space-between; align-items: center; padding: 9px 0; border-bottom: 1px solid rgba(255,255,255,0.08); font-size: 12px; }
 
     .ag-wrap { --ag-card: rgba(22,27,34,0.78); --ag-input: rgba(33,38,45,0.82); --ag-border: rgba(255,255,255,0.16); --ag-green: #10b981; --ag-blue: var(--accent); --ag-text: #f0f6fc; --ag-muted: #94a3b8; color: var(--ag-text); user-select: none; }
@@ -158,7 +172,7 @@
 
     .ag-modal-bg { position: fixed; inset: 0; height: 100dvh; background: radial-gradient(circle at 20% 15%, rgba(56,189,248,0.22), transparent 45%), radial-gradient(circle at 85% 80%, rgba(168,85,247,0.22), transparent 50%), rgba(7, 11, 20, 0.72); backdrop-filter: blur(24px) saturate(165%); -webkit-backdrop-filter: blur(24px) saturate(165%); display: none; align-items: stretch; justify-content: center; z-index: 10020; }
     .ag-modal-bg.open { display: flex; }
-    .ag-sheet { background: var(--glass-strong); backdrop-filter: blur(28px) saturate(180%); -webkit-backdrop-filter: blur(28px) saturate(180%); width: 100%; max-width: 540px; height: 100dvh; max-height: 100dvh; overflow-y: auto; border-radius: 0; border-left: 1px solid var(--border); border-right: 1px solid var(--border); padding-bottom: 28px; }
+    .ag-sheet { background: var(--glass-strong); backdrop-filter: blur(28px) saturate(180%); -webkit-backdrop-filter: blur(28px) saturate(180%); width: 100%; max-width: 540px; height: 100dvh; max-height: 100dvh; overflow-y: auto; border-radius: 0; border-left: 1px solid var(--border); border-right: 1px solid var(--border); padding-top: env(safe-area-inset-top); padding-bottom: calc(28px + env(safe-area-inset-bottom)); }
     .ag-hero { height: 170px; background: rgba(30,41,59,0.65); position: relative; display: flex; align-items: center; justify-content: center; }
     .ag-hero img { width: 100%; height: 100%; object-fit: cover; }
     .ag-hero-grad { position: absolute; inset: 0; background: linear-gradient(to top, rgba(15,23,42,0.92) 5%, transparent 65%); }
@@ -169,7 +183,7 @@
     .ag-btn-save { width: 100%; padding: 13px; border-radius: 12px; border: none; background: var(--ag-blue); color: #082f49; font-weight: 800; font-size: 14px; cursor: pointer; margin-top: 8px; }
     .ag-sheet.realizado .ag-btn-save { background: var(--ag-green); color: #052e16; }
     .ag-media-box { background: var(--ag-input); border: 1px solid var(--ag-border); border-radius: 12px; padding: 9px 10px; margin-bottom: 8px; }
-    .story-bg { position: fixed; inset: 0; background: rgba(3,7,18,0.94); backdrop-filter: blur(20px); display: none; flex-direction: column; z-index: 10000; color: #fff; }
+    .story-bg { position: fixed; inset: 0; background: rgba(3,7,18,0.94); backdrop-filter: blur(20px); display: none; flex-direction: column; z-index: 10000; color: #fff; padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); }
     .story-bg.open { display: flex; }
     .story-bars { display: grid; gap: 4px; padding: 10px 12px 6px; }
     .story-bar { height: 3px; background: rgba(255,255,255,0.28); border-radius: 99px; overflow: hidden; }
@@ -180,7 +194,7 @@
 </head>
 <body data-theme="glass">
   <div class="bg-orbs"><div class="orb orb-1"></div><div class="orb orb-2"></div></div>
-  <main id="appRoot" class="max-w-md mx-auto px-4 pt-4 space-y-3.5">
+  <main id="appRoot" class="max-w-md mx-auto px-4 pt-3 space-y-3.5">
 
     <!-- Topo -->
     <div class="flex items-center justify-between gap-2">
@@ -548,7 +562,13 @@
         <div class="flex gap-2"><button onclick="salvarGeminiKey()" class="flex-1 py-2 rounded-xl bg-sky-500/25 border border-sky-400/40 text-xs font-bold">Salvar chave</button><button onclick="limparGeminiKey()" class="px-3 py-2 rounded-xl bg-white/10 border border-white/15 text-xs font-bold">Limpar</button></div>
       </div>
       <div class="card p-4 space-y-2">
-        <div class="text-xs font-bold">🎙️ Voz ElevenLabs (Voice ID)</div>
+        <div class="flex items-center justify-between gap-2">
+          <div class="text-xs font-bold">🎙️ Voz ElevenLabs (Voice ID)</div>
+          <label class="flex items-center gap-1.5 text-[11px] font-bold cursor-pointer">
+            <input type="checkbox" id="cfgElevenEnabled" checked onchange="toggleElevenEnabled(this.checked)" />
+            <span>Ativo</span>
+          </label>
+        </div>
         <input id="cfgElevenVoiceId" type="text" class="field" placeholder="Voice ID (ex: 21m00Tcm4TlvDq8ikWAM)" />
         <input id="cfgElevenKey" type="password" class="field" placeholder="API Key sk_... (opcional se estiver no Script)" />
         <div class="flex gap-2">
@@ -602,8 +622,7 @@
   </nav>
 
   <script>
-    // Cole aqui a URL /exec do seu Web App do Apps Script quando hospedar fora (GitHub Pages / APK)
-    window.META_BR_API_URL = window.META_BR_API_URL || "";
+    window.META_BR_API_URL = "https://script.google.com/macros/s/AKfycbzg7_TG3e5lLtP2g6Tv0DNnKhs0troHg2SvEoaNRDSaBbL59xqEi3dE3y4_7hkwKuJcaQ/exec";
 
     window.META_BR_ENV = {
       isAppsScript: !!(window.google && google.script && google.script.run),
@@ -734,7 +753,20 @@
     function togglePrivacy() { eyeClosed = !eyeClosed; localStorage.setItem("eyeClosed", eyeClosed ? "1" : "0"); clearTimeout(eyeAutoTimer); if (!eyeClosed) eyeAutoTimer = setTimeout(() => { eyeClosed = true; localStorage.setItem("eyeClosed", "1"); atualizarTela(); mostrarToast("Privacidade ativada (60s)."); }, 60000); atualizarTela(); }
     function toggleModoRua() { modoRua = !modoRua; document.body.classList.toggle("modo-rua", modoRua); document.getElementById("btnModoRua").classList.toggle("bg-sky-500/40", modoRua); mostrarToast(modoRua ? "Modo Rua ATIVADO" : "Modo Rua desativado"); }
     function setModoSim(sim) { isSim = sim; document.getElementById("btnModoReal").classList.toggle("on-green", !sim); document.getElementById("btnModoSim").classList.toggle("on-amber", sim); document.getElementById("simPanel").classList.toggle("hidden", !sim); atualizarTela(); }
-    function mostrarToast(mensagem, erro = false) { let toast = document.getElementById("app-toast"); if (!toast) { toast = document.createElement("div"); toast.id = "app-toast"; toast.style.cssText = "position:fixed;bottom:84px;left:50%;transform:translateX(-50%);padding:10px 16px;border-radius:12px;color:#fff;font-size:12px;font-weight:700;z-index:10030;transition:opacity 0.3s;opacity:0;pointer-events:none;box-shadow:0 8px 24px rgba(0,0,0,0.35);max-width:90vw;text-align:center;"; document.body.appendChild(toast); } toast.style.background = erro ? "#dc2626" : "#16a34a"; toast.textContent = mensagem; toast.style.opacity = "1"; clearTimeout(toast._timer); toast._timer = setTimeout(() => { toast.style.opacity = "0"; }, 3200); }
+    function mostrarToast(mensagem, erro = false) {
+      let toast = document.getElementById("app-toast");
+      if (!toast) {
+        toast = document.createElement("div");
+        toast.id = "app-toast";
+        toast.style.cssText = "position:fixed;bottom:calc(84px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);padding:10px 16px;border-radius:12px;color:#fff;font-size:12px;font-weight:700;z-index:10030;transition:opacity 0.3s;opacity:0;pointer-events:none;box-shadow:0 8px 24px rgba(0,0,0,0.35);max-width:90vw;text-align:center;";
+        document.body.appendChild(toast);
+      }
+      toast.style.background = erro ? "#dc2626" : "#16a34a";
+      toast.textContent = mensagem;
+      toast.style.opacity = "1";
+      clearTimeout(toast._timer);
+      toast._timer = setTimeout(() => { toast.style.opacity = "0"; }, 3200);
+    }
     function normalizarDataISO(valor) { if (!valor) return ""; const str = String(valor).trim(); if (/^\d{4}-\d{2}-\d{2}/.test(str)) return str.slice(0, 10); const d = new Date(str); if (isNaN(d.getTime())) return str; return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; }
     function modoMidiaAtual() { return localStorage.getItem("modoMidia") || "drive"; }
 
@@ -756,7 +788,7 @@
       return {
         dia: Number((dataISO || "0000-00-01").slice(8, 10)), dataISO, status: (escolaVal + delivVal + gorjetaVal > 0) ? "Realizado" : (r.status || "Previsão"),
         horas: r.escolaHoras || r.horas || "0h", escolaModo: r.escolaModo || "fixo", escolaTaxa: r.escolaTaxa ?? escolaVal, escolaQtd: r.escolaQtd || 1, escola: escolaVal,
-        delivModo: r.deliverooModo || r.delivModo || "fixo", delivTaxa: r.delivTaxa ?? delivVal, delivQtd: r.deliverooQtd ?? r.delivQtd ?? 1, deliveroo: delivVal,
+        delivModo: r.deliverooModo || r.delivModo || "fixo", delivTaxa: r.delivTaxa ?? delivVal, delivQtd: r.delivQtd ?? r.delivQtd ?? 1, deliveroo: delivVal,
         clima: r.clima || "Seco", gorjeta: gorjetaVal, nota: r.nota || "", frase: r.frase || FRASES_MOTIVACIONAIS[0], foto: r.foto || "",
         fotosLinks: Array.isArray(r.fotosLinks) ? r.fotosLinks : [], videosLinks: Array.isArray(r.videosLinks) ? r.videosLinks : [], audiosLinks: Array.isArray(r.audiosLinks) ? r.audiosLinks : [],
         midias: Array.isArray(r.midias) ? r.midias : [], milhasDelivery: mDel, milhasPcxTotal: mTot,
@@ -1002,6 +1034,13 @@
     function exportarExtratoPDF() { const lista = lancamentos.filter(l => filtroExtratoAtual === "Todos" || l.tipo === filtroExtratoAtual); const linhas = lista.map(l => `<tr><td>${normalizarDataISO(l.data)}</td><td>${l.nucleo}</td><td>${l.descricao || l.categoria}</td><td>${l.tipo}</td><td style="text-align:right">${l.tipo === "Entrada" ? "+" : "-"}${fmtGBP(l.valor, true)}</td></tr>`).join(""); const win = window.open("", "_blank"); if (!win) return alert("Permita pop-ups para gerar o PDF."); win.document.write(`<html><head><title>Extrato</title><style>body{font-family:Arial,sans-serif;padding:24px;color:#111}table{width:100%;border-collapse:collapse;margin-top:12px}th,td{border:1px solid #ddd;padding:8px;font-size:12px}th{background:#f3f4f6;text-align:left}</style></head><body><h2>${config.nomeApp} — Extrato (${filtroExtratoAtual})</h2><table><thead><tr><th>Data</th><th>Núcleo</th><th>Descrição</th><th>Tipo</th><th>Valor</th></tr></thead><tbody>${linhas}</tbody></table><script>window.onload=()=>{window.print();}<\/script></body></html>`); win.document.close(); }
     function fecharModal(id) { document.getElementById(id)?.classList.remove("active"); }
 
+    function isElevenEnabled() { return localStorage.getItem("gl_eleven_enabled") !== "0"; }
+    function toggleElevenEnabled(checked) {
+      localStorage.setItem("gl_eleven_enabled", checked ? "1" : "0");
+      if (!checked && audioElevenAtual) { try { audioElevenAtual.pause(); } catch (e) {} }
+      mostrarToast(checked ? "ElevenLabs ativado." : "ElevenLabs desligado (usando voz do aparelho).");
+    }
+
     function preencherConfigInputs() {
       document.getElementById("cfgNomeApp").value = config.nomeApp || "Meta Brasil 2027"; document.getElementById("cfgNomeLivre").value = config.nomeLivre || "Livre p/ Brasil";
       document.getElementById("cfgNomeObj1").value = config.nomeObj1 || "🎫 Passagem"; document.getElementById("cfgNomeObj2").value = config.nomeObj2 || "✈️ Viagem";
@@ -1012,6 +1051,7 @@
       document.getElementById("cfgMetaPass").value = config.metaPassagem || 1375; document.getElementById("cfgMetaGlob").value = config.metaGlobal || 2796.5;
       document.getElementById("cfgReservaPCX").value = config.reservaPCX || 300; document.getElementById("cfgCambioBrl").value = config.cambioBrl || 7.20;
       document.getElementById("cfgGeminiKey").value = localStorage.getItem(GEMINI_KEY_STORAGE) || config.geminiKey || ""; document.getElementById("modoMidiaSelect").value = modoMidiaAtual();
+      document.getElementById("cfgElevenEnabled").checked = isElevenEnabled();
       document.getElementById("cfgElevenVoiceId").value = localStorage.getItem("gl_eleven_voice_id") || "";
       document.getElementById("cfgElevenKey").value = localStorage.getItem("gl_eleven_api_key") || "";
     }
@@ -1021,7 +1061,7 @@
     function salvarMetas() { config.metaPassagem = parseFloat(document.getElementById("cfgMetaPass").value) || 1375; config.metaGlobal = parseFloat(document.getElementById("cfgMetaGlob").value) || 2796.5; config.reservaPCX = parseFloat(document.getElementById("cfgReservaPCX").value) || 300; atualizarTela(); salvarLocal(); mostrarToast("Metas salvas!"); }
     function salvarGeminiKey() { const k = (document.getElementById("cfgGeminiKey").value || "").trim(); localStorage.setItem(GEMINI_KEY_STORAGE, k); config.geminiKey = k; salvarLocal(); mostrarToast("Chave salva!"); }
     function limparGeminiKey() { localStorage.removeItem(GEMINI_KEY_STORAGE); config.geminiKey = ""; document.getElementById("cfgGeminiKey").value = ""; salvarLocal(); }
-    function salvarElevenConfig() { localStorage.setItem("gl_eleven_voice_id", (document.getElementById("cfgElevenVoiceId").value || "").trim()); localStorage.setItem("gl_eleven_api_key", (document.getElementById("cfgElevenKey").value || "").trim()); mostrarToast("Voz ElevenLabs salva!"); }
+    function salvarElevenConfig() { localStorage.setItem("gl_eleven_enabled", document.getElementById("cfgElevenEnabled").checked ? "1" : "0"); localStorage.setItem("gl_eleven_voice_id", (document.getElementById("cfgElevenVoiceId").value || "").trim()); localStorage.setItem("gl_eleven_api_key", (document.getElementById("cfgElevenKey").value || "").trim()); mostrarToast("Voz ElevenLabs salva!"); }
     function limparElevenConfig() { localStorage.removeItem("gl_eleven_voice_id"); localStorage.removeItem("gl_eleven_api_key"); document.getElementById("cfgElevenVoiceId").value = ""; document.getElementById("cfgElevenKey").value = ""; mostrarToast("Voz ElevenLabs removida (usando voz do aparelho)."); }
 
     function preencherPCXInputs() { document.getElementById("pcxModelo").value = pcxData.modelo || "Honda PCX 125"; document.getElementById("pcxPlaca").value = pcxData.placa || "RF68 MKP"; document.getElementById("pcxMilhasAtual").value = pcxData.milhasAtual || 0; document.getElementById("pcxOleoUltima").value = pcxData.oleoUltima || 0; document.getElementById("pcxOleoIntervalo").value = pcxData.oleoIntervalo || 2000; document.getElementById("pcxSeguro").value = pcxData.seguro || ""; document.getElementById("pcxMot").value = pcxData.mot || ""; document.getElementById("pcxTaxa").value = pcxData.taxa || ""; }
@@ -1106,7 +1146,7 @@
       fab.classList.toggle("dock-left", savedSide === "left");
       let dragging = false, moved = false, startX = 0, startY = 0;
       fab.addEventListener("pointerdown", (e) => { dragging = true; moved = false; startX = e.clientX; startY = e.clientY; fab.classList.add("dragging"); fab.setPointerCapture(e.pointerId); });
-      fab.addEventListener("pointermove", (e) => { if (!dragging) return; const dx = e.clientX - startX, dy = e.clientY - startY; if (Math.hypot(dx, dy) > 8) moved = true; if (!moved) return; const maxY = window.innerHeight - 135; const nextBottom = Math.max(72, Math.min(maxY, window.innerHeight - e.clientY - 29)); fab.style.bottom = nextBottom + "px"; dock.style.bottom = (nextBottom - 4) + "px"; const isLeft = e.clientX < window.innerWidth / 2; fab.classList.toggle("dock-left", isLeft); });
+      fab.addEventListener("pointermove", (e) => { if (!dragging) return; const dx = e.clientX - startX, dy = e.clientY - startY; if (Math.hypot(dx, dy) > 8) moved = true; if (!moved) return; const maxY = window.innerHeight - 135; const nextBottom = Math.max(72, Math.min(maxY, window.innerHeight - e.clientY - 29)); fab.style.bottom = `calc(${nextBottom}px + env(safe-area-inset-bottom))`; dock.style.bottom = `calc(${nextBottom - 4}px + env(safe-area-inset-bottom))`; const isLeft = e.clientX < window.innerWidth / 2; fab.classList.toggle("dock-left", isLeft); });
       const finishDrag = () => { if (!dragging) return; dragging = false; fab.classList.remove("dragging"); if (moved) localStorage.setItem("geminiDockSide", fab.classList.contains("dock-left") ? "left" : "right"); else abrirGDock(); };
       fab.addEventListener("pointerup", finishDrag); fab.addEventListener("pointercancel", finishDrag);
     }
@@ -1114,16 +1154,22 @@
     function falarTexto(txt) {
       if (!autoFalar || !txt) return;
       const fallbackNativo = (motivo) => {
-        if (motivo) mostrarToast("ElevenLabs: " + motivo, true);
+        if (motivo && isElevenEnabled()) mostrarToast("ElevenLabs: " + motivo, true);
         if (!("speechSynthesis" in window)) return;
-        window.speechSynthesis.cancel();
-        const u = new SpeechSynthesisUtterance(txt);
-        u.lang = "pt-BR";
-        falandoAgora = true;
-        u.onend = () => { falandoAgora = false; if (liveAtivo && gMicAtivo) iniciarLoopEscuta(); };
-        u.onerror = () => { falandoAgora = false; if (liveAtivo && gMicAtivo) iniciarLoopEscuta(); };
-        window.speechSynthesis.speak(u);
+        try {
+          window.speechSynthesis.cancel();
+          const u = new SpeechSynthesisUtterance(txt);
+          u.lang = "pt-BR";
+          falandoAgora = true;
+          u.onend = () => { falandoAgora = false; if (liveAtivo && gMicAtivo) iniciarLoopEscuta(); };
+          u.onerror = () => { falandoAgora = false; if (liveAtivo && gMicAtivo) iniciarLoopEscuta(); };
+          window.speechSynthesis.speak(u);
+        } catch (e) {
+          falandoAgora = false;
+        }
       };
+
+      if (!isElevenEnabled()) { fallbackNativo(""); return; }
 
       const voiceId = (localStorage.getItem("gl_eleven_voice_id") || "").trim();
       const elevenKey = (localStorage.getItem("gl_eleven_api_key") || "").trim();
