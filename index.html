@@ -630,7 +630,6 @@
       apiUrl: window.META_BR_API_URL || ""
     };
 
-    // Ponte padronizada: usa google.script.run no Apps Script ou fetch POST na META_BR_API_URL fora dele
     function chamarBackend(acao, argsArray, onOk, onErr) {
       if (window.META_BR_ENV.isAppsScript && typeof google.script.run[acao] === "function") {
         let runner = google.script.run;
@@ -1210,6 +1209,7 @@
       if (callout) callout.textContent = "Pensando...";
       if (replyEl) replyEl.textContent = "Pensando...";
       chatHistorico.push({ role: "user", text: q });
+
       const key = (localStorage.getItem(GEMINI_KEY_STORAGE) || config.geminiKey || "").trim();
       const abaAtiva = document.querySelector(".tab-page.active")?.id || "tab-inicio";
       const contextoTela = {
@@ -1219,7 +1219,7 @@
         pcxMilhas: pcxData.milhasAtual || 0
       };
 
-      if (!telaContextoBase64) {
+      if (window.META_BR_ENV.isAppsScript && !telaContextoBase64) {
         const chamado = chamarBackend(
           "consultarCoachGeminiLive",
           [q, contextoTela, key],
@@ -1230,33 +1230,38 @@
               chatHistorico.push({ role: "model", text: res.resposta });
               falarTexto(res.resposta);
             } else {
-              const msg = res?.erro || "Não entendi, pode repetir?";
-              if (callout) callout.textContent = msg;
-              if (replyEl) replyEl.textContent = msg;
+              tentarGeminiDireto(q, contextoTela, key, callout, replyEl, viaLive);
             }
           },
           () => {
-            const msg = "Erro ao conectar com o Coach na planilha.";
-            if (callout) callout.textContent = msg;
-            if (replyEl) replyEl.textContent = msg;
+            tentarGeminiDireto(q, contextoTela, key, callout, replyEl, viaLive);
           }
         );
         if (chamado) return;
       }
 
+      tentarGeminiDireto(q, contextoTela, key, callout, replyEl, viaLive);
+    }
+
+    async function tentarGeminiDireto(q, contextoTela, key, callout, replyEl, viaLive) {
       if (!key) {
         const fb = `Hoje: ${contextoTela.faltaHoje}. PCX em ${contextoTela.pcxMilhas} milhas.`;
         if (callout) callout.textContent = fb;
         if (replyEl) replyEl.textContent = fb;
         chatHistorico.push({ role: "model", text: fb });
-        if (viaLive || autoFalar) falarTexto(fb); return;
+        if (viaLive || autoFalar) falarTexto(fb);
+        return;
       }
       try {
-        const resumo = `App ${config.nomeApp}, aba ${abaAtiva}, ${contextoTela.faltaHoje}, câmbio £1=R$${config.cambioBrl}, PCX ${contextoTela.pcxMilhas} mi.`;
+        const resumo = `App ${config.nomeApp}, aba ${contextoTela.aba}, ${contextoTela.faltaHoje}, câmbio £1=R$${config.cambioBrl}, PCX ${contextoTela.pcxMilhas} mi.`;
         const parts = [{ text: `Responda bem curto e natural em português (máx 2 frases). Contexto: ${resumo}. Pergunta: ${q}` }];
         if (telaContextoBase64) parts.push({ inlineData: { mimeType: "image/jpeg", data: telaContextoBase64 } });
         const contents = [...chatHistorico.slice(-5).map(m => ({ role: m.role, parts: [{ text: m.text }] })), { role: "user", parts }];
-        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(key)}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ contents }) });
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(key)}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ contents })
+        });
         const data = await res.json();
         const txt = data?.candidates?.[0]?.content?.parts?.[0]?.text || "Não entendi, pode repetir?";
         if (callout) callout.textContent = txt;
