@@ -6,15 +6,15 @@
   <title>Meta Brasil 2027</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
-    :root { --bg: #070b14; --bg-orb-1: rgba(56, 189, 248, 0.35); --bg-orb-2: rgba(139, 92, 246, 0.30); --glass: rgba(255, 255, 255, 0.08); --glass-strong: rgba(15, 23, 42, 0.86); --border: rgba(255, 255, 255, 0.18); --text: #f8fafc; --muted: #94a3b8; --accent: #38bdf8; }
-    body[data-theme="glass"] { --bg: #090d1a; --bg-orb-1: rgba(56, 189, 248, 0.45); --bg-orb-2: rgba(192, 132, 252, 0.38); --glass: rgba(255, 255, 255, 0.11); --glass-strong: rgba(20, 27, 45, 0.82); --border: rgba(255, 255, 255, 0.28); --text: #ffffff; --muted: #cbd5e1; --accent: #38bdf8; }
-    body[data-theme="azul"] { --bg: #021127; --bg-orb-1: rgba(14, 165, 233, 0.50); --bg-orb-2: rgba(37, 99, 235, 0.42); --glass: rgba(14, 116, 144, 0.20); --glass-strong: rgba(6, 30, 62, 0.88); --border: rgba(125, 211, 252, 0.30); --text: #f0f9ff; --muted: #7dd3fc; --accent: #38bdf8; }
-    body[data-theme="escuro"] { --bg: #000000; --bg-orb-1: rgba(255, 255, 255, 0.04); --bg-orb-2: rgba(56, 189, 248, 0.06); --glass: rgba(20, 20, 24, 0.85); --glass-strong: rgba(12, 12, 14, 0.92); --border: rgba(255, 255, 255, 0.10); --text: #f8fafc; --muted: #9ca3af; --accent: #38bdf8; }
-    body[data-theme="noite"] { --bg: #0d0821; --bg-orb-1: rgba(139, 92, 246, 0.42); --bg-orb-2: rgba(236, 72, 153, 0.22); --glass: rgba(88, 28, 135, 0.20); --glass-strong: rgba(24, 14, 52, 0.88); --border: rgba(196, 181, 253, 0.25); --text: #f5f3ff; --muted: #c4b5fd; --accent: #a78bfa; }
-    body[data-theme="dia"] { --bg: #e2e8f0; --bg-orb-1: rgba(56, 189, 248, 0.42); --bg-orb-2: rgba(168, 85, 247, 0.28); --glass: rgba(255, 255, 255, 0.65); --glass-strong: rgba(255, 255, 255, 0.92); --border: rgba(255, 255, 255, 0.85); --text: #0f172a; --muted: #475569; --accent: #0284c7; }
-    body[data-theme="ebook"] { --bg: #f4f4f1; --bg-orb-1: transparent; --bg-orb-2: transparent; --glass: #f4f4f1; --glass-strong: #ecece8; --border: #1a1a1a; --text: #111111; --muted: #444444; --accent: #111111; font-family: Georgia, "Times New Roman", serif; filter: grayscale(100%) contrast(1.08); }
+    :root { --bg: #070b14; --bg-orb-1: rgba(56, 189, 248, 0.35); --bg-orb-2: rgba(139, 92, 246, 0.30); --glass: rgba(255, 255, 255, 0.08); --glass-strong: rgba(15, 23, 42, 0.86); --border: rgba(255, 255, 255, 0.18); --text: #f8fafc; --muted: #94a3b8; --accent: #38bdf8; --aurora-1: #38bdf8; --aurora-2: #a855f7; --aurora-3: #2dd4bf; }
+    body[data-theme="glass"] { --bg: #090d1a; --bg-orb-1: rgba(56, 189, 248, 0.45); --bg-orb-2: rgba(192, 132, 252, 0.38); --glass: rgba(255, 255, 255, 0.11); --glass-strong: rgba(20, 27, 45, 0.82); --border: rgba(255, 255, 255, 0.28); --text: #ffffff; --muted: #cbd5e1; --accent: #38bdf8; --aurora-1: #38bdf8; --aurora-2: #c084fc; --aurora-3: #34d399; }
+    body[data-theme="azul"] { --bg: #021127; --bg-orb-1: rgba(14, 165, 233, 0.50); --bg-orb-2: rgba(37, 99, 235, 0.42); --glass: rgba(14, 116, 144, 0.20); --glass-strong: rgba(6, 30, 62, 0.88); --border: rgba(125, 211, 252, 0.30); --text: #f0f9ff; --muted: #7dd3fc; --accent: #38bdf8; --aurora-1: #0ea5e9; --aurora-2: #3b82f6; --aurora-3: #22d3ee; }
+    body[data-theme="escuro"] { --bg: #000000; --bg-orb-1: rgba(255, 255, 255, 0.04); --bg-orb-2: rgba(56, 189, 248, 0.06); --glass: rgba(20, 20, 24, 0.85); --glass-strong: rgba(12, 12, 14, 0.92); --border: rgba(255, 255, 255, 0.10); --text: #f8fafc; --muted: #9ca3af; --accent: #38bdf8; --aurora-1: #38bdf8; --aurora-2: #64748b; --aurora-3: #10b981; }
+    body[data-theme="noite"] { --bg: #0d0821; --bg-orb-1: rgba(139, 92, 246, 0.42); --bg-orb-2: rgba(236, 72, 153, 0.22); --glass: rgba(88, 28, 135, 0.20); --glass-strong: rgba(24, 14, 52, 0.88); --border: rgba(196, 181, 253, 0.25); --text: #f5f3ff; --muted: #c4b5fd; --accent: #a78bfa; --aurora-1: #8b5cf6; --aurora-2: #ec4899; --aurora-3: #38bdf8; }
+    body[data-theme="dia"] { --bg: #e2e8f0; --bg-orb-1: rgba(56, 189, 248, 0.42); --bg-orb-2: rgba(168, 85, 247, 0.28); --glass: rgba(255, 255, 255, 0.65); --glass-strong: rgba(255, 255, 255, 0.92); --border: rgba(255, 255, 255, 0.85); --text: #0f172a; --muted: #475569; --accent: #0284c7; --aurora-1: #0284c7; --aurora-2: #a855f7; --aurora-3: #06b6d4; }
+    body[data-theme="ebook"] { --bg: #f4f4f1; --bg-orb-1: transparent; --bg-orb-2: transparent; --glass: #f4f4f1; --glass-strong: #ecece8; --border: #1a1a1a; --text: #111111; --muted: #444444; --accent: #111111; --aurora-1: #111111; --aurora-2: #555555; --aurora-3: #888888; font-family: Georgia, "Times New Roman", serif; filter: grayscale(100%) contrast(1.08); }
     body[data-theme="ebook"] .card, body[data-theme="ebook"] .nav-bar, body[data-theme="ebook"] .modal-box, body[data-theme="ebook"] .toggle-pill, body[data-theme="ebook"] .ag-sheet, body[data-theme="ebook"] .ag-modal-bg, body[data-theme="ebook"] .g-bar, body[data-theme="ebook"] .g-callout, body[data-theme="ebook"] .g-drawer { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; box-shadow: none !important; border-radius: 6px !important; border: 1.5px solid #1a1a1a !important; background: #f4f4f1 !important; color: #111111 !important; }
-    body[data-theme="ebook"] .bg-orbs { display: none !important; }
+    body[data-theme="ebook"] .bg-orbs, body[data-theme="ebook"] .g-aurora-canvas { display: none !important; }
     body[data-theme="ebook"] .field, body[data-theme="ebook"] .g-input { background: #ffffff !important; color: #111111 !important; border: 1.5px solid #1a1a1a !important; }
     body.modo-rua #faltaDia { font-size: 2.75rem !important; letter-spacing: -1.5px; text-shadow: 0 0 18px rgba(56,189,248,0.45); }
     body.modo-rua .rua-big { font-size: 15px !important; font-weight: 900 !important; padding: 6px 12px !important; }
@@ -61,10 +61,10 @@
 
     .g-bubble {
       position: fixed; right: 16px; bottom: calc(78px + env(safe-area-inset-bottom)); width: 58px; height: 58px;
-      border-radius: 9999px; z-index: 96; cursor: grab; touch-action: none;
+      border-radius: 9999px; z-index: 96; cursor: grab; touch-action: none; overflow: hidden;
       border: 1.5px solid var(--border);
-      background: radial-gradient(circle at 30% 25%, rgba(255,255,255,0.92), var(--accent) 52%, var(--glass-strong) 100%);
-      box-shadow: 0 0 calc(20px + var(--aurora-lvl, 0px)) color-mix(in srgb, var(--accent) 65%, transparent),
+      background: radial-gradient(circle at 30% 25%, rgba(255,255,255,0.92), var(--aurora-1) 52%, var(--glass-strong) 100%);
+      box-shadow: 0 0 calc(20px + var(--aurora-lvl, 0px)) color-mix(in srgb, var(--aurora-1) 65%, transparent),
                   inset 0 0 12px rgba(255,255,255,0.55);
       transform: scale(var(--aurora-scale, 1));
       transition: transform 0.14s ease, opacity 0.16s ease, box-shadow 0.12s ease;
@@ -74,8 +74,8 @@
     .g-bubble.hidden-bubble { transform: scale(0.4); opacity: 0; pointer-events: none; }
     .g-bubble::after {
       content: ''; position: absolute; inset: 15px; border-radius: 9999px;
-      background: radial-gradient(circle, #ffffff 0%, var(--accent) 70%, transparent 100%);
-      opacity: 0.9; pointer-events: none;
+      background: radial-gradient(circle, #ffffff 0%, var(--aurora-3) 70%, transparent 100%);
+      opacity: 0.85; pointer-events: none; z-index: 2;
     }
 
     .g-dock-wrap {
@@ -87,28 +87,41 @@
     @keyframes slideUpDock { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
 
     .g-callout {
+      position: relative; overflow: hidden;
       align-self: flex-start; max-width: 94%; padding: 9px 13px; border-radius: 18px;
       background: var(--glass-strong); color: var(--text); font-size: 12px; line-height: 1.35;
       border: 1px solid var(--border); backdrop-filter: blur(20px) saturate(165%);
       -webkit-backdrop-filter: blur(20px) saturate(165%);
       box-shadow: 0 10px 28px rgba(0,0,0,0.30);
     }
+    .g-callout.error-state { border-color: rgba(248, 113, 113, 0.75); }
 
     .g-bar {
+      position: relative; overflow: hidden;
       display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 999px;
       background: var(--glass-strong); border: 1px solid var(--border);
       backdrop-filter: blur(24px) saturate(180%); -webkit-backdrop-filter: blur(24px) saturate(180%);
       box-shadow: 0 12px 34px rgba(2,6,23,0.42);
     }
+    .g-aurora-canvas {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      pointer-events: none; z-index: 0; opacity: 0.22;
+      filter: blur(8px) saturate(1.35); transition: opacity 220ms ease;
+    }
+    .g-dock-wrap.aurora-active .g-aurora-canvas,
+    .g-bubble .g-aurora-canvas { opacity: 0.92; }
+    .g-bar > :not(.g-aurora-canvas),
+    .g-callout > :not(.g-aurora-canvas) { position: relative; z-index: 1; }
+
     .g-bar-btn {
       width: 38px; height: 38px; border-radius: 999px; border: 1px solid var(--border);
       background: var(--glass); color: var(--text); font-size: 15px; font-weight: 700;
       display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0;
     }
     .g-mic-btn.live-glow {
-      background: radial-gradient(circle, rgba(255,255,255,0.95) 0%, var(--accent) 72%);
-      color: #082f49; border-color: var(--accent);
-      box-shadow: 0 0 16px color-mix(in srgb, var(--accent) 75%, transparent);
+      background: radial-gradient(circle, rgba(255,255,255,0.95) 0%, var(--aurora-1) 72%);
+      color: #082f49; border-color: var(--aurora-1);
+      box-shadow: 0 0 16px color-mix(in srgb, var(--aurora-1) 75%, transparent);
     }
     .g-input {
       flex: 1; min-width: 0; background: transparent; border: none; outline: none;
@@ -579,10 +592,15 @@
     </section>
   </main>
 
-  <button id="fabGemini" class="g-bubble" title="Abrir Gemini (arraste para encaixar)"></button>
+  <button id="fabGemini" class="g-bubble" title="Abrir Gemini (arraste para encaixar)">
+    <canvas id="fabAuroraCanvas" class="g-aurora-canvas"></canvas>
+  </button>
 
   <div id="geminiDockBar" class="g-dock-wrap">
-    <div id="gCallout" class="g-callout">Lendo a tela atual... toque em "Peça ao Gemini" ou fale.</div>
+    <div id="gCallout" class="g-callout">
+      <canvas id="calloutAuroraCanvas" class="g-aurora-canvas"></canvas>
+      <span id="gCalloutText">Toque em "Peça ao Gemini", use o ＋ para mídia ou clique no microfone.</span>
+    </div>
 
     <div id="gDrawer" class="g-drawer">
       <label>🎥 Vídeo <input type="file" accept="video/*" hidden onchange="onDrawerFile(this,'video')"></label>
@@ -591,10 +609,11 @@
     </div>
 
     <div class="g-bar">
+      <canvas id="barAuroraCanvas" class="g-aurora-canvas"></canvas>
       <button type="button" class="g-bar-btn" onclick="toggleGDrawer()" title="Mais opções">＋</button>
       <input id="gInput" class="g-input" type="text" placeholder="Peça ao Gemini..."
         onkeydown="if(event.key==='Enter'){ enviarGeminiDock(); }" />
-      <button type="button" id="gMicBtn" class="g-bar-btn g-mic-btn live-glow" onclick="toggleGMic()" title="Microfone">🎙️</button>
+      <button type="button" id="gMicBtn" class="g-bar-btn g-mic-btn" onclick="toggleGMic()" title="Microfone">🎙️</button>
       <button type="button" class="g-bar-btn" onclick="fecharGDock()" title="Recolher">✕</button>
     </div>
   </div>
@@ -641,10 +660,13 @@
       if (window.META_BR_ENV.apiUrl) {
         fetch(window.META_BR_ENV.apiUrl, {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
           body: JSON.stringify({ acao, args: argsArray || [] })
         })
-          .then(r => r.json())
+          .then(async r => {
+            const raw = await r.text();
+            try { return JSON.parse(raw); } catch (_) { return { ok: false, erro: raw || "Resposta não-JSON" }; }
+          })
           .then(res => { if (onOk) onOk(res); })
           .catch(err => { if (onErr) onErr(err); });
         return true;
@@ -691,6 +713,16 @@
     };
     const horaAtual = () => new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
 
+    function setCalloutText(text, isError = false) {
+      const callout = document.getElementById("gCallout");
+      const txtEl = document.getElementById("gCalloutText");
+      const replyEl = document.getElementById("liveReply");
+      const clean = String(text || "").trim() || "Sem conteúdo retornado.";
+      if (txtEl) txtEl.textContent = clean;
+      if (callout) callout.classList.toggle("error-state", Boolean(isError));
+      if (replyEl) replyEl.textContent = clean;
+    }
+
     window.onBubbleMediaSelected = function (file, tipo) {
       const reader = new FileReader();
       reader.onload = () => {
@@ -708,12 +740,13 @@
               calDiary[dataISO] = reg;
               salvarLocal();
               chamarBackend("salvarDiarioBD", [montarPayloadDiarioBD(reg)]);
-              const callout = document.getElementById("gCallout");
-              if (callout) callout.textContent = `${tipo} salvo no Drive!`;
+              setCalloutText(`${tipo} salvo no Drive!`);
               mostrarToast(`${tipo} salvo no Drive!`);
+            } else {
+              setCalloutText((res && res.erro) || "Falha ao enviar mídia.", true);
             }
           },
-          () => mostrarToast("Falha ao enviar mídia.", true)
+          () => { setCalloutText("Falha ao enviar mídia.", true); mostrarToast("Falha ao enviar mídia.", true); }
         );
         if (!enviado) mostrarToast(`${tipo} selecionado (modo local): ${file.name}`);
       };
@@ -787,7 +820,7 @@
       return {
         dia: Number((dataISO || "0000-00-01").slice(8, 10)), dataISO, status: (escolaVal + delivVal + gorjetaVal > 0) ? "Realizado" : (r.status || "Previsão"),
         horas: r.escolaHoras || r.horas || "0h", escolaModo: r.escolaModo || "fixo", escolaTaxa: r.escolaTaxa ?? escolaVal, escolaQtd: r.escolaQtd || 1, escola: escolaVal,
-        delivModo: r.deliverooModo || r.delivModo || "fixo", delivTaxa: r.delivTaxa ?? delivVal, delivQtd: r.delivQtd ?? r.delivQtd ?? 1, deliveroo: delivVal,
+        delivModo: r.deliverooModo || r.delivModo || "fixo", delivTaxa: r.delivTaxa ?? delivVal, delivQtd: r.delivQtd ?? 1, deliveroo: delivVal,
         clima: r.clima || "Seco", gorjeta: gorjetaVal, nota: r.nota || "", frase: r.frase || FRASES_MOTIVACIONAIS[0], foto: r.foto || "",
         fotosLinks: Array.isArray(r.fotosLinks) ? r.fotosLinks : [], videosLinks: Array.isArray(r.videosLinks) ? r.videosLinks : [], audiosLinks: Array.isArray(r.audiosLinks) ? r.audiosLinks : [],
         midias: Array.isArray(r.midias) ? r.midias : [], milhasDelivery: mDel, milhasPcxTotal: mTot,
@@ -858,8 +891,10 @@
         "lerDiarioBD",
         [],
         (mapa) => {
-          if (mapa && typeof mapa === "object") {
-            Object.entries(mapa).forEach(([iso, reg]) => {
+          const dadosMapa = mapa && mapa.dados && typeof mapa.dados === "object" ? mapa.dados : mapa;
+          if (dadosMapa && typeof dadosMapa === "object") {
+            Object.entries(dadosMapa).forEach(([iso, reg]) => {
+              if (!reg || typeof reg !== "object") return;
               const n = normalizarDataISO(iso);
               calDiary[n] = { ...(calDiary[n] || {}), ...adaptarLinhaDiarioBD(n, reg) };
             });
@@ -1006,7 +1041,7 @@
 
     function irAba(nome) { document.querySelectorAll(".tab-page").forEach(s => s.classList.remove("active")); document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active")); document.getElementById("tab-" + nome)?.classList.add("active"); document.querySelector(`.nav-btn[data-tab="${nome}"]`)?.classList.add("active"); if (nome === "calendario") AgendaModulo.renderizar(); if (nome === "pcx") renderPCX(); }
     function setTheme(t) { config.tema = t; aplicarTema(t); salvarLocal(); }
-    function aplicarTema(t) { document.body.setAttribute("data-theme", t || "glass"); document.querySelectorAll("#themeButtons .theme-chip").forEach(b => b.classList.toggle("active", b.dataset.t === t)); }
+    function aplicarTema(t) { document.body.setAttribute("data-theme", t || "glass"); document.querySelectorAll("#themeButtons .theme-chip").forEach(b => b.classList.toggle("active", b.dataset.t === t)); resizeAuroraCanvases(); }
     function recalcularLancForm() { const modo = document.getElementById("inpModoLanc").value, taxa = parseFloat(document.getElementById("inpTaxaLanc").value) || 0, qtd = parseFloat(document.getElementById("inpQtdLanc").value) || 0; if (modo !== "fixo") document.getElementById("inpValor").value = (taxa * qtd).toFixed(2); }
     function renderResumoSemanal() { const limite = offsetISO(7), sem = lancamentos.filter(l => normalizarDataISO(l.data) >= limite); document.getElementById("resumoSemanal").textContent = `Entradas: ${fmtGBP(sem.filter(l=>l.tipo==="Entrada").reduce((a,b)=>a+Number(b.valor||0),0))} • Saídas: ${fmtGBP(sem.filter(l=>l.tipo==="Saída").reduce((a,b)=>a+Number(b.valor||0),0))}`; }
     function renderGraficoResumo(ent, sai) { const tot = Math.max(1, ent + sai); document.getElementById("graficoResumo").innerHTML = `<svg viewBox="0 0 100 6" class="w-full h-2.5 rounded-full overflow-hidden bg-black/25"><rect x="0" y="0" width="${(ent/tot)*100}" height="6" fill="#10b981"/><rect x="${(ent/tot)*100}" y="0" width="${(sai/tot)*100}" height="6" fill="#f43f5e"/></svg>`; }
@@ -1073,71 +1108,195 @@
     function configurarFotoPainelPCX() { const inp = document.getElementById("pcxPainelInput"); if (!inp) return; inp.onchange = e => { const file = e.target.files[0]; if (!file) return; const reader = new FileReader(); reader.onload = async ev => { const img = new Image(); img.onload = async () => { const canvas = document.createElement("canvas"); const w = 720; canvas.width = w; canvas.height = img.height * (w / img.width); canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height); const dataUrl = canvas.toDataURL("image/jpeg", 0.78), base64 = dataUrl.split(",")[1]; const statusEl = document.getElementById("pcxLeituraStatus"); statusEl.textContent = "🤖 Lendo milhas..."; let milhasLidas = null; const key = (localStorage.getItem(GEMINI_KEY_STORAGE) || config.geminiKey || "").trim(); if (key) { try { const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(key)}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ contents: [{ parts: [{ text: "Leia o odômetro (milhas totais). Responda APENAS o número." }, { inlineData: { mimeType: "image/jpeg", data: base64 } }] }] }) }); const json = await res.json(); const num = parseFloat((json?.candidates?.[0]?.content?.parts?.[0]?.text || "").replace(/[^\d.]/g, "")); if (!isNaN(num) && num > 0) milhasLidas = num; } catch (err) {} } if (milhasLidas === null) milhasLidas = parseFloat(prompt("Digite as milhas do painel:", String(pcxData.milhasAtual || ""))); if (isNaN(milhasLidas) || milhasLidas <= 0) { statusEl.textContent = "Cancelado."; return; } const anterior = Number(pcxData.milhasAtual || 0), delta = anterior > 0 ? Math.max(0, milhasLidas - anterior) : 0; pcxData.milhasAtual = milhasLidas; pcxData.historico = [{ data: hojeISO(), hora: horaAtual(), milhas: milhasLidas, delta, foto: dataUrl }, ...(pcxData.historico || [])].slice(0, 20); preencherPCXInputs(); renderPCX(); salvarLocal(); statusEl.textContent = `✅ ${milhasLidas} mi (+${delta} mi).`; }; img.src = ev.target.result; }; reader.readAsDataURL(file); e.target.value = ""; }; }
     function renderPCX() { const regHoje = calDiary[hojeISO()] || {}; const mDel = Number(regHoje.milhasDelivery || 0), mTot = Number(regHoje.milhasPcxTotal || 0), mPess = Math.max(0, mTot - mDel); const ganhoHoje = Number(regHoje.deliveroo || 0) + Number(regHoje.gorjeta || 0); document.getElementById("pcxMDel").textContent = mDel.toFixed(1) + " mi"; document.getElementById("pcxMTot").textContent = mTot.toFixed(1) + " mi"; document.getElementById("pcxMPess").textContent = mPess.toFixed(1) + " mi"; document.getElementById("effMilhaPCX").textContent = mDel > 0 ? `£${(ganhoHoje / mDel).toFixed(2)}/mi` : "£0.00/mi"; document.getElementById("inpMilhasDelPCX").value = mDel || ""; document.getElementById("inpMilhasTotPCX").value = mTot || ""; const atual = Number(pcxData.milhasAtual || 0), ultima = Number(pcxData.oleoUltima || 0), intervalo = Number(pcxData.oleoIntervalo || 2000), restante = (ultima + intervalo) - atual; document.getElementById("pcxOleoAlerta").textContent = atual === 0 && ultima === 0 ? `🛵 ${pcxData.modelo} (${pcxData.placa})` : restante <= 0 ? `🚨 TROCA DE ÓLEO VENCIDA! (${Math.abs(restante).toFixed(0)} mi)` : restante <= 200 ? `⚠️ ÓLEO PRÓXIMO! Faltam ${restante.toFixed(0)} mi.` : `✅ Óleo em dia • Faltam ${restante.toFixed(0)} mi.`; const hist = pcxData.historico || [], totDelta = hist.reduce((a, b) => a + Number(b.delta || 0), 0), gastosPCX = lancamentos.filter(l => l.nucleo === "PCX" && l.tipo === "Saída").reduce((a, b) => a + Number(b.valor || 0), 0); document.getElementById("pcxDeltaTrabalho").textContent = `${(hist[0]?.delta || 0).toFixed(1)} mi`; document.getElementById("pcxCustoMilha").textContent = fmtGBP(totDelta > 0 ? gastosPCX / totDelta : 0, true); document.getElementById("pcxRestanteOleo").textContent = `${restante.toFixed(0)} mi`; document.getElementById("pcxHistoricoPainel").innerHTML = hist.length ? hist.map(h => `<div class="flex items-center gap-2 p-2 rounded-xl bg-black/20 border border-white/10">${h.foto ? `<img src="${h.foto}" class="w-10 h-10 rounded-lg object-cover shrink-0">` : ""}<div><div class="font-bold">${Number(h.milhas).toFixed(0)} mi (+${Number(h.delta || 0).toFixed(1)})</div><div class="text-[10px] opacity-70">${h.data} • ${h.hora}</div></div></div>`).join("") : `<div class="opacity-65">Nenhuma foto de painel.</div>`; const abast = pcxData.abastecimentos || []; document.getElementById("pcxAbastResumo").textContent = abast.length ? `Último: ${abast[0].posto} (${abast[0].litros}L • ${fmtGBP(abast[0].valor, true)})` : "Sem abastecimentos."; document.getElementById("pcxDocsAlerta").textContent = [pcxData.seguro && "Seguro: " + pcxData.seguro, pcxData.mot && "MOT: " + pcxData.mot, pcxData.taxa && "Taxa: " + pcxData.taxa].filter(Boolean).join(" • ") || "Sem datas."; document.getElementById("pcxChecklist").innerHTML = (pcxData.checklist || []).map((c, i) => { const rest = (Number(c.ultima || 0) + Number(c.intervalo || 5000)) - atual; return `<div class="flex items-center justify-between p-2 rounded-xl bg-black/15 border border-white/10"><div><div class="font-bold">${c.nome}</div><div class="text-[10px] opacity-70">Restam ${rest.toFixed(0)} mi</div></div><button onclick="resetChecklistItem(${i})" class="px-2 py-1 rounded bg-white/10 text-[10px]">Zerar</button></div>`; }).join(""); }
 
-    let autoFalar = true, liveAtivo = false, falandoAgora = false, recLive = null, auroraCtx = null, auroraRaf = null, audioElevenAtual = null, gMicAtivo = true;
+    /* ================= AURORA BOREAL + DOCK (SEM AUTO-MICROFONE) ================= */
+    let autoFalar = true, liveAtivo = false, falandoAgora = false, recLive = null, auroraCtx = null, auroraStream = null, auroraRaf = null, auroraAnimRaf = null, audioElevenAtual = null, gMicAtivo = false;
+    let auroraEnergy = 0, auroraTarget = 0, auroraPhase = 0, auroraMode = "idle";
     const chatHistorico = [];
+
+    function getAuroraPalette() {
+      const cs = getComputedStyle(document.body);
+      return [
+        cs.getPropertyValue("--aurora-1").trim() || "#38bdf8",
+        cs.getPropertyValue("--aurora-2").trim() || "#a855f7",
+        cs.getPropertyValue("--aurora-3").trim() || "#2dd4bf"
+      ];
+    }
+
+    function resizeAuroraCanvases() {
+      const ids = ["fabAuroraCanvas", "calloutAuroraCanvas", "barAuroraCanvas"];
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      ids.forEach(id => {
+        const c = document.getElementById(id);
+        if (!c || !c.parentElement) return;
+        const rect = c.parentElement.getBoundingClientRect();
+        const w = Math.max(1, Math.floor(rect.width));
+        const h = Math.max(1, Math.floor(rect.height));
+        c.width = Math.floor(w * dpr);
+        c.height = Math.floor(h * dpr);
+        const ctx = c.getContext("2d");
+        if (ctx) ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      });
+    }
+
+    function setAuroraMode(nextMode) {
+      auroraMode = nextMode;
+      const wrap = document.getElementById("geminiDockBar");
+      if (wrap) wrap.classList.toggle("aurora-active", nextMode !== "idle");
+      if (nextMode === "idle") auroraTarget = 0;
+    }
+
+    function iniciarLoopAuroraVisual() {
+      if (auroraAnimRaf) return;
+      const canvases = ["fabAuroraCanvas", "calloutAuroraCanvas", "barAuroraCanvas"]
+        .map(id => document.getElementById(id))
+        .filter(Boolean);
+
+      const render = () => {
+        if (auroraMode === "speaking") {
+          auroraTarget = 0.35 + Math.abs(Math.sin(auroraPhase * 2.5)) * 0.55;
+        } else if (auroraMode === "idle") {
+          auroraTarget = 0;
+        }
+        auroraEnergy += (auroraTarget - auroraEnergy) * 0.16;
+        auroraPhase += 0.014 + auroraEnergy * 0.065;
+
+        const [c1, c2, c3] = getAuroraPalette();
+        const fab = document.getElementById("fabGemini");
+        if (fab) {
+          fab.style.setProperty("--aurora-scale", (1 + auroraEnergy * 0.22).toFixed(3));
+          fab.style.setProperty("--aurora-lvl", Math.round(auroraEnergy * 26) + "px");
+        }
+
+        canvases.forEach(c => {
+          const parent = c.parentElement;
+          const w = parent ? parent.clientWidth : 0;
+          const h = parent ? parent.clientHeight : 0;
+          if (!w || !h) return;
+          const ctx = c.getContext("2d");
+          if (!ctx) return;
+          ctx.clearRect(0, 0, w, h);
+          ctx.globalCompositeOperation = "screen";
+
+          const bands = [
+            { color: c1, yBase: h * 0.45, amp: 5 + auroraEnergy * (h * 0.32), shift: 0 },
+            { color: c2, yBase: h * 0.60, amp: 6 + auroraEnergy * (h * 0.36), shift: 2.1 },
+            { color: c3, yBase: h * 0.35, amp: 4 + auroraEnergy * (h * 0.28), shift: 4.2 }
+          ];
+
+          bands.forEach((b, idx) => {
+            const grad = ctx.createLinearGradient(0, 0, w, h);
+            grad.addColorStop(0, "transparent");
+            grad.addColorStop(0.5, b.color);
+            grad.addColorStop(1, "transparent");
+            ctx.beginPath();
+            ctx.moveTo(0, h);
+            for (let x = 0; x <= w; x += 14) {
+              const wave =
+                Math.sin(x * 0.024 + auroraPhase + b.shift) * b.amp +
+                Math.cos(x * 0.048 - auroraPhase * 0.7 + idx) * (b.amp * 0.45);
+              ctx.lineTo(x, b.yBase + wave);
+            }
+            ctx.lineTo(w, h);
+            ctx.closePath();
+            ctx.fillStyle = grad;
+            ctx.fill();
+          });
+          ctx.globalCompositeOperation = "source-over";
+        });
+
+        auroraAnimRaf = requestAnimationFrame(render);
+      };
+      render();
+    }
 
     function lerContextoRapidoTela() {
       const falta = document.getElementById("faltaDia")?.textContent || "";
       const aba = document.querySelector(".tab-page.active")?.id?.replace("tab-", "") || "inicio";
       return `Aba ${aba} • ${falta || "Pronto para ajudar"}`;
     }
+
     function abrirGDock() {
       document.getElementById("geminiDockBar")?.classList.add("open");
       document.getElementById("fabGemini")?.classList.add("hidden-bubble");
-      const callout = document.getElementById("gCallout");
-      if (callout) callout.textContent = "Sugestão: " + lerContextoRapidoTela();
-      if (gMicAtivo) iniciarLive();
+      setCalloutText("Sugestão: " + lerContextoRapidoTela(), false);
+      resizeAuroraCanvases();
+      // Nunca liga o microfone automaticamente ao abrir o balão/dock
+      gMicAtivo = false;
+      document.getElementById("gMicBtn")?.classList.remove("live-glow");
+      setAuroraMode("idle");
+      document.getElementById("gInput")?.focus();
     }
+
     function fecharGDock() {
       document.getElementById("geminiDockBar")?.classList.remove("open");
       document.getElementById("gDrawer")?.classList.remove("open");
       document.getElementById("fabGemini")?.classList.remove("hidden-bubble");
+      gMicAtivo = false;
+      document.getElementById("gMicBtn")?.classList.remove("live-glow");
       pararLive();
     }
+
     function toggleGDrawer() { document.getElementById("gDrawer")?.classList.toggle("open"); }
+
     function toggleGMic() {
       gMicAtivo = !gMicAtivo;
       const btn = document.getElementById("gMicBtn");
       btn?.classList.toggle("live-glow", gMicAtivo);
-      const callout = document.getElementById("gCallout");
       if (gMicAtivo) {
-        if (callout) callout.textContent = "Microfone ativo — ouvindo...";
+        setCalloutText("Microfone ativo — ouvindo...", false);
         iniciarLive();
       } else {
-        if (callout) callout.textContent = "Microfone mudo.";
+        setCalloutText("Microfone desligado.", false);
         pararLive();
       }
     }
+
     function onDrawerFile(input, tipo) {
       const file = input?.files?.[0];
       if (!file) return;
       document.getElementById("gDrawer")?.classList.remove("open");
-      const callout = document.getElementById("gCallout");
-      if (callout) callout.textContent = `Enviando ${tipo}: ${file.name}...`;
+      setCalloutText(`Enviando ${tipo}: ${file.name}...`, false);
       if (typeof window.onBubbleMediaSelected === "function") window.onBubbleMediaSelected(file, tipo);
       input.value = "";
     }
+
     async function enviarGeminiDock() {
       const inp = document.getElementById("gInput");
       const txt = (inp?.value || "").trim();
       if (!txt) return;
       inp.value = "";
-      await enviarGemini(txt, true);
+      await enviarGemini(txt, false);
     }
 
     async function ligarAuroraAudio() {
       try {
         if (!navigator.mediaDevices?.getUserMedia) return;
-        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        auroraStream = await navigator.mediaDevices.getUserMedia({ audio: true });
         auroraCtx = new (window.AudioContext || window.webkitAudioContext)();
-        const src = auroraCtx.createMediaStreamSource(stream);
+        const src = auroraCtx.createMediaStreamSource(auroraStream);
         const analyser = auroraCtx.createAnalyser(); analyser.fftSize = 256; src.connect(analyser);
-        const data = new Uint8Array(analyser.frequencyBinCount); const fab = document.getElementById("fabGemini");
-        const tick = () => { if (!liveAtivo) return; analyser.getByteFrequencyData(data); const avg = data.reduce((a, b) => a + b, 0) / data.length; const norm = Math.min(1, avg / 90); fab.style.setProperty("--aurora-scale", (1 + norm * 0.22).toFixed(3)); fab.style.setProperty("--aurora-lvl", Math.round(norm * 26) + "px"); auroraRaf = requestAnimationFrame(tick); };
+        const data = new Uint8Array(analyser.frequencyBinCount);
+        const tick = () => {
+          if (!liveAtivo || !analyser) return;
+          analyser.getByteFrequencyData(data);
+          const avg = data.reduce((a, b) => a + b, 0) / data.length;
+          auroraTarget = Math.min(1, avg / 85);
+          auroraRaf = requestAnimationFrame(tick);
+        };
         tick();
       } catch (e) {}
     }
-    function desligarAuroraAudio() { cancelAnimationFrame(auroraRaf); try { auroraCtx?.close(); } catch (e) {} auroraCtx = null; const fab = document.getElementById("fabGemini"); fab?.style.setProperty("--aurora-scale", "1"); fab?.style.setProperty("--aurora-lvl", "0px"); }
+
+    function desligarAuroraAudio() {
+      cancelAnimationFrame(auroraRaf);
+      auroraRaf = null;
+      if (auroraStream) { auroraStream.getTracks().forEach(t => t.stop()); auroraStream = null; }
+      try { auroraCtx?.close(); } catch (e) {}
+      auroraCtx = null;
+      auroraTarget = 0;
+      auroraEnergy = 0;
+      setAuroraMode("idle");
+    }
 
     function configurarDockArrastavel() {
       const fab = document.getElementById("fabGemini"); const dock = document.getElementById("geminiDockBar"); if (!fab || !dock) return;
@@ -1154,17 +1313,24 @@
       if (!autoFalar || !txt) return;
       const fallbackNativo = (motivo) => {
         if (motivo && isElevenEnabled()) mostrarToast("ElevenLabs: " + motivo, true);
-        if (!("speechSynthesis" in window)) return;
+        if (!("speechSynthesis" in window)) { setAuroraMode(liveAtivo && gMicAtivo ? "listening" : "idle"); return; }
         try {
           window.speechSynthesis.cancel();
           const u = new SpeechSynthesisUtterance(txt);
           u.lang = "pt-BR";
           falandoAgora = true;
-          u.onend = () => { falandoAgora = false; if (liveAtivo && gMicAtivo) iniciarLoopEscuta(); };
-          u.onerror = () => { falandoAgora = false; if (liveAtivo && gMicAtivo) iniciarLoopEscuta(); };
+          setAuroraMode("speaking");
+          const onFinish = () => {
+            falandoAgora = false;
+            if (liveAtivo && gMicAtivo) { setAuroraMode("listening"); iniciarLoopEscuta(); }
+            else setAuroraMode("idle");
+          };
+          u.onend = onFinish;
+          u.onerror = onFinish;
           window.speechSynthesis.speak(u);
         } catch (e) {
           falandoAgora = false;
+          setAuroraMode("idle");
         }
       };
 
@@ -1183,9 +1349,11 @@
             if (audioElevenAtual) audioElevenAtual.pause();
             audioElevenAtual = new Audio(`data:${res.mimeType || "audio/mpeg"};base64,${b64}`);
             falandoAgora = true;
+            setAuroraMode("speaking");
             audioElevenAtual.onended = audioElevenAtual.onerror = () => {
               falandoAgora = false;
-              if (liveAtivo && gMicAtivo) iniciarLoopEscuta();
+              if (liveAtivo && gMicAtivo) { setAuroraMode("listening"); iniciarLoopEscuta(); }
+              else setAuroraMode("idle");
             };
             audioElevenAtual.play().catch(() => fallbackNativo("Navegador bloqueou o áudio (autoplay)."));
           } else {
@@ -1197,17 +1365,67 @@
       if (!chamado) fallbackNativo("Fora do Apps Script e sem META_BR_API_URL.");
     }
 
-    function iniciarLive() { const SR = window.SpeechRecognition || window.webkitSpeechRecognition; liveAtivo = true; ligarAuroraAudio(); if (!SR) return; iniciarLoopEscuta(); }
-    function iniciarLoopEscuta() { if (!liveAtivo || !gMicAtivo || falandoAgora) return; const SR = window.SpeechRecognition || window.webkitSpeechRecognition; try { try { recLive?.abort(); } catch (e) {} recLive = new SR(); recLive.lang = "pt-BR"; recLive.continuous = false; recLive.interimResults = true; recLive.onresult = e => { let parcial = "", finalTxt = ""; for (let i = e.resultIndex; i < e.results.length; i++) { const t = e.results[i][0].transcript; if (e.results[i].isFinal) finalTxt += t; else parcial += t; } const callout = document.getElementById("gCallout"); if (callout) callout.textContent = (finalTxt || parcial).trim() || "Ouvindo..."; if (finalTxt.trim()) enviarGemini(finalTxt.trim(), true); }; recLive.onend = () => { if (liveAtivo && gMicAtivo && !falandoAgora) setTimeout(iniciarLoopEscuta, 350); }; recLive.onerror = () => { if (liveAtivo && gMicAtivo && !falandoAgora) setTimeout(iniciarLoopEscuta, 800); }; recLive.start(); } catch (err) {} }
-    function pararLive() { liveAtivo = false; desligarAuroraAudio(); try { recLive?.abort(); } catch (e) {} if (audioElevenAtual) audioElevenAtual.pause(); if ("speechSynthesis" in window) window.speechSynthesis.cancel(); }
+    function iniciarLive() {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      liveAtivo = true;
+      setAuroraMode("listening");
+      ligarAuroraAudio();
+      if (!SR) { setCalloutText("Reconhecimento de voz não suportado neste WebView.", true); return; }
+      iniciarLoopEscuta();
+    }
+
+    function iniciarLoopEscuta() {
+      if (!liveAtivo || !gMicAtivo || falandoAgora) return;
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      try {
+        try { recLive?.abort(); } catch (e) {}
+        recLive = new SR();
+        recLive.lang = "pt-BR";
+        recLive.continuous = false;
+        recLive.interimResults = true;
+        recLive.onresult = e => {
+          let parcial = "", finalTxt = "";
+          for (let i = e.resultIndex; i < e.results.length; i++) {
+            const t = e.results[i][0].transcript;
+            if (e.results[i].isFinal) finalTxt += t; else parcial += t;
+          }
+          setCalloutText((finalTxt || parcial).trim() || "Ouvindo...", false);
+          if (finalTxt.trim()) {
+            gMicAtivo = false;
+            document.getElementById("gMicBtn")?.classList.remove("live-glow");
+            pararLive();
+            enviarGemini(finalTxt.trim(), true);
+          }
+        };
+        recLive.onend = () => { if (liveAtivo && gMicAtivo && !falandoAgora) setTimeout(iniciarLoopEscuta, 350); };
+        recLive.onerror = (e) => {
+          if (e && (e.error === "not-allowed" || e.error === "service-not-allowed")) {
+            gMicAtivo = false;
+            document.getElementById("gMicBtn")?.classList.remove("live-glow");
+            setCalloutText("Permissão de microfone negada no Android.", true);
+            pararLive();
+            return;
+          }
+          if (liveAtivo && gMicAtivo && !falandoAgora) setTimeout(iniciarLoopEscuta, 800);
+        };
+        recLive.start();
+      } catch (err) {}
+    }
+
+    function pararLive() {
+      liveAtivo = false;
+      falandoAgora = false;
+      desligarAuroraAudio();
+      try { recLive?.abort(); } catch (e) {}
+      recLive = null;
+      if (audioElevenAtual) { try { audioElevenAtual.pause(); } catch (e) {} audioElevenAtual = null; }
+      if ("speechSynthesis" in window) { try { window.speechSynthesis.cancel(); } catch (e) {} }
+    }
 
     async function enviarGemini(textoDireto, viaLive = false) {
       const q = (textoDireto || "").trim() || (telaContextoBase64 ? "Analise o que está nesta tela e dê uma sugestão prática." : "");
       if (!q) return;
-      const callout = document.getElementById("gCallout");
-      const replyEl = document.getElementById("liveReply");
-      if (callout) callout.textContent = "Pensando...";
-      if (replyEl) replyEl.textContent = "Pensando...";
+      setCalloutText("Pensando...", false);
       chatHistorico.push({ role: "user", text: q });
 
       const key = (localStorage.getItem(GEMINI_KEY_STORAGE) || config.geminiKey || "").trim();
@@ -1224,30 +1442,31 @@
           "consultarCoachGeminiLive",
           [q, contextoTela, key],
           (res) => {
-            if (res && res.ok) {
-              if (callout) callout.textContent = res.resposta;
-              if (replyEl) replyEl.textContent = res.resposta;
-              chatHistorico.push({ role: "model", text: res.resposta });
-              falarTexto(res.resposta);
+            const respTxt = res && (res.resposta || res.texto || res.mensagem || "");
+            if (res && res.ok && String(respTxt).trim()) {
+              setCalloutText(respTxt, false);
+              chatHistorico.push({ role: "model", text: respTxt });
+              falarTexto(respTxt);
             } else {
-              tentarGeminiDireto(q, contextoTela, key, callout, replyEl, viaLive);
+              tentarGeminiDireto(q, contextoTela, key, viaLive, (res && res.erro) || "");
             }
           },
-          () => {
-            tentarGeminiDireto(q, contextoTela, key, callout, replyEl, viaLive);
+          (err) => {
+            tentarGeminiDireto(q, contextoTela, key, viaLive, (err && err.message) || "");
           }
         );
         if (chamado) return;
       }
 
-      tentarGeminiDireto(q, contextoTela, key, callout, replyEl, viaLive);
+      tentarGeminiDireto(q, contextoTela, key, viaLive, "");
     }
 
-    async function tentarGeminiDireto(q, contextoTela, key, callout, replyEl, viaLive) {
+    async function tentarGeminiDireto(q, contextoTela, key, viaLive, erroBackend = "") {
       if (!key) {
-        const fb = `Hoje: ${contextoTela.faltaHoje}. PCX em ${contextoTela.pcxMilhas} milhas.`;
-        if (callout) callout.textContent = fb;
-        if (replyEl) replyEl.textContent = fb;
+        const fb = erroBackend
+          ? `Backend: ${erroBackend}. Hoje: ${contextoTela.faltaHoje}.`
+          : `Hoje: ${contextoTela.faltaHoje}. PCX em ${contextoTela.pcxMilhas} milhas.`;
+        setCalloutText(fb, Boolean(erroBackend));
         chatHistorico.push({ role: "model", text: fb });
         if (viaLive || autoFalar) falarTexto(fb);
         return;
@@ -1263,15 +1482,18 @@
           body: JSON.stringify({ contents })
         });
         const data = await res.json();
-        const txt = data?.candidates?.[0]?.content?.parts?.[0]?.text || "Não entendi, pode repetir?";
-        if (callout) callout.textContent = txt;
-        if (replyEl) replyEl.textContent = txt;
+        const txt = (data?.candidates?.[0]?.content?.parts?.[0]?.text || "").trim();
+        if (!txt) {
+          const msgErro = (data?.error && data.error.message) || erroBackend || "IA retornou resposta vazia.";
+          setCalloutText(msgErro, true);
+          return;
+        }
+        setCalloutText(txt, false);
         chatHistorico.push({ role: "model", text: txt });
         falarTexto(txt);
       } catch (e) {
-        const msg = "Erro ao conectar com a IA.";
-        if (callout) callout.textContent = msg;
-        if (replyEl) replyEl.textContent = msg;
+        const msg = erroBackend || "Erro ao conectar com a IA.";
+        setCalloutText(msg, true);
       }
     }
 
@@ -1328,7 +1550,10 @@
 
     document.addEventListener("DOMContentLoaded", () => {
       carregarLocal(); document.getElementById("inpData").value = hojeISO(); aplicarTema(config.tema || "glass");
-      preencherConfigInputs(); preencherPCXInputs(); configurarFotoPainelPCX(); configurarDockArrastavel(); atualizarTela(); AgendaModulo.iniciar(calDiary); sincronizarPlanilhaAgora();
+      preencherConfigInputs(); preencherPCXInputs(); configurarFotoPainelPCX(); configurarDockArrastavel();
+      resizeAuroraCanvases(); iniciarLoopAuroraVisual();
+      window.addEventListener("resize", resizeAuroraCanvases);
+      atualizarTela(); AgendaModulo.iniciar(calDiary); sincronizarPlanilhaAgora();
     });
   </script>
 </body>
