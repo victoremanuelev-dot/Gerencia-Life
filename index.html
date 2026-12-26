@@ -1510,15 +1510,27 @@
 }
 
 
-    function pararLive() {
-      liveAtivo = false;
-      falandoAgora = false;
-      desligarAuroraAudio();
-      try { recLive?.abort(); } catch (e) {}
-      recLive = null;
-      if (audioElevenAtual) { try { audioElevenAtual.pause(); } catch (e) {} audioElevenAtual = null; }
-      if ("speechSynthesis" in window) { try { window.speechSynthesis.cancel(); } catch (e) {} }
-    }
+    async function pararLive() {
+  liveAtivo = false;
+  falandoAgora = false;
+  desligarAuroraAudio();
+  
+  // Para o microfone da web (se estiver rodando)
+  try { recLive?.abort(); } catch (e) {}
+  recLive = null;
+
+  // Para o microfone nativo do Android (Capacitor)
+  if (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) {
+    try {
+      const { SpeechRecognition } = window.Capacitor.Plugins;
+      if (SpeechRecognition) await SpeechRecognition.stop();
+    } catch (e) {}
+  }
+
+  if (audioElevenAtual) { try { audioElevenAtual.pause(); } catch (e) {} audioElevenAtual = null; }
+  if ("speechSynthesis" in window) { try { window.speechSynthesis.cancel(); } catch (e) {} }
+}
+
 
     async function enviarGemini(textoDireto, viaLive = false) {
       const q = (textoDireto || "").trim() || (telaContextoBase64 ? "Analise o que está nesta tela e dê uma sugestão prática." : "");
