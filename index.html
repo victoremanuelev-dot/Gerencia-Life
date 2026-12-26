@@ -703,6 +703,67 @@
       { label: "-£8 Gasolina", nucleo: "PCX", cat: "Combustível", tipo: "Saída", valor: 8, desc: "Gasolina" }
     ];
 
+    async function ouvirVozNativa(callbackTexto, callbackStatus) {
+  // Se estiver rodando dentro do app Android (Capacitor)
+  if (window.Capacitor && window.Capacitor.isNativePlatform() && window.Capacitor.Plugins.SpeechRecognition) {
+    const { SpeechRecognition } = window.Capacitor.Plugins;
+
+    try {
+      // 1. Checa / pede permissão nativa
+      const perm = await SpeechRecognition.checkPermissions();
+      if (perm.speechRecognition !== 'granted') {
+        const req = await SpeechRecognition.requestPermissions();
+        if (req.speechRecognition !== 'granted') {
+          if (callbackStatus) callbackStatus('Permissão de microfone negada.');
+          return;
+        }
+      }
+
+      if (callbackStatus) callbackStatus('Ouvindo...');
+
+      // 2. Inicia a escuta nativa do Android
+      const result = await SpeechRecognition.start({
+        language: 'pt-BR',
+        maxResults: 1,
+        prompt: 'Pode falar...',
+        partialResults: false,
+        popup: false
+      });
+
+      if (result && result.matches && result.matches.length > 0) {
+        callbackTexto(result.matches[0]);
+      }
+      if (callbackStatus) callbackStatus('');
+    } catch (erro) {
+      console.error('Erro no microfone nativo:', erro);
+      if (callbackStatus) callbackStatus('Erro ao ouvir.');
+    }
+    return;
+  }
+
+  // Fallback: se estiver rodando no navegador comum (Chrome/PC)
+  const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SpeechRec) {
+    if (callbackStatus) callbackStatus('Reconhecimento de voz não suportado.');
+    return;
+  }
+
+  const rec = new SpeechRec();
+  rec.lang = 'pt-BR';
+  rec.interimResults = false;
+  rec.maxAlternatives = 1;
+
+  rec.onstart = () => { if (callbackStatus) callbackStatus('Ouvindo...'); };
+  rec.onresult = (e) => {
+    const texto = e.results[0][0].transcript;
+    callbackTexto(texto);
+  };
+  rec.onerror = () => { if (callbackStatus) callbackStatus('Erro ao ouvir.'); };
+  rec.onend = () => { if (callbackStatus) callbackStatus(''); };
+  rec.start();
+}
+
+    
     const hojeISO = () => {
       const n = new Date();
       return `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, "0")}-${String(n.getDate()).padStart(2, "0")}`;
