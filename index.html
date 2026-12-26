@@ -1308,62 +1308,80 @@
       const finishDrag = () => { if (!dragging) return; dragging = false; fab.classList.remove("dragging"); if (moved) localStorage.setItem("geminiDockSide", fab.classList.contains("dock-left") ? "left" : "right"); else abrirGDock(); };
       fab.addEventListener("pointerup", finishDrag); fab.addEventListener("pointercancel", finishDrag);
     }
-
+    
     function falarTexto(txt) {
-      if (!autoFalar || !txt) return;
-      const fallbackNativo = (motivo) => {
-        if (motivo && isElevenEnabled()) mostrarToast("ElevenLabs: " + motivo, true);
-        if (!("speechSynthesis" in window)) { setAuroraMode(liveAtivo && gMicAtivo ? "listening" : "idle"); return; }
+  if (!autoFalar || !txt) return;
+  const fallbackNativo = (motivo) => {
+    if (motivo && isElevenEnabled()) mostrarToast("ElevenLabs: " + motivo, true);
+    if (!("speechSynthesis" in window)) {
+      setAuroraMode(liveAtivo && gMicAtivo ? "listening" : "idle");
+      return;
+    }
+    try {
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(txt);
+      u.lang = "pt-BR";
+      falandoAgora = true;
+      setAuroraMode("speaking");
+      const onFinish = () => {
+        falandoAgora = false;
+        if (liveAtivo && gMicAtivo) { setAuroraMode("listening"); iniciarLoopEscuta(); }
+        else setAuroraMode("idle");
+      };
+      u.onend = onFinish;
+      u.onerror = onFinish;
+      window.speechSynthesis.speak(u);
+    } catch (e) {
+      falandoAgora = false;
+      setAuroraMode("idle");
+    }
+  };
+
+  if (!isElevenEnabled()) { fallbackNativo(""); return; }
+
+  const voiceId = (localStorage.getItem("gl_eleven_voice_id") || "").trim();
+  const elevenKey = (localStorage.getItem("gl_eleven_api_key") || "").trim();
+  if (!voiceId) { fallbackNativo("Voice ID vazio nas Configs."); return; }
+
+  const chamado = chamarBackend(
+    "falarComElevenLabs",
+    [txt, voiceId, elevenKey],
+    (res) => {
+      const b64 = res && (res.base64 || res.audioBase64);
+      if (res && res.ok && b64) {
         try {
-          window.speechSynthesis.cancel();
-          const u = new SpeechSynthesisUtterance(txt);
-          u.lang = "pt-BR";
+          if (audioElevenAtual) { audioElevenAtual.pause(); audioElevenAtual = null; }
+          const mime = res.mimeType || "audio/mpeg";
+          const bin = atob(b64);
+          const bytes = new Uint8Array(bin.length);
+          for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+          const blobUrl = URL.createObjectURL(new Blob([bytes], { type: mime }));
+          audioElevenAtual = new Audio(blobUrl);
           falandoAgora = true;
           setAuroraMode("speaking");
-          const onFinish = () => {
+
+          const cleanup = () => {
+            URL.revokeObjectURL(blobUrl);
             falandoAgora = false;
             if (liveAtivo && gMicAtivo) { setAuroraMode("listening"); iniciarLoopEscuta(); }
             else setAuroraMode("idle");
           };
-          u.onend = onFinish;
-          u.onerror = onFinish;
-          window.speechSynthesis.speak(u);
+
+          audioElevenAtual.onended = cleanup;
+          audioElevenAtual.onerror = () => { cleanup(); fallbackNativo("Falha ao reproduzir áudio."); };
+          audioElevenAtual.play().catch(() => { cleanup(); fallbackNativo("Autoplay bloqueado no app."); });
         } catch (e) {
-          falandoAgora = false;
-          setAuroraMode("idle");
+          fallbackNativo("Erro ao decodificar áudio.");
         }
-      };
+      } else {
+        fallbackNativo((res && (res.erro || res.motivo)) || "Resposta sem áudio.");
+      }
+    },
+    (err) => fallbackNativo((err && err.message) || "Falha no backend.")
+  );
+  if (!chamado) fallbackNativo("Fora do Apps Script e sem META_BR_API_URL.");
+}
 
-      if (!isElevenEnabled()) { fallbackNativo(""); return; }
-
-      const voiceId = (localStorage.getItem("gl_eleven_voice_id") || "").trim();
-      const elevenKey = (localStorage.getItem("gl_eleven_api_key") || "").trim();
-      if (!voiceId) { fallbackNativo("Voice ID vazio nas Configs."); return; }
-
-      const chamado = chamarBackend(
-        "falarComElevenLabs",
-        [txt, voiceId, elevenKey],
-        (res) => {
-          const b64 = res && (res.base64 || res.audioBase64);
-          if (res && res.ok && b64) {
-            if (audioElevenAtual) audioElevenAtual.pause();
-            audioElevenAtual = new Audio(`data:${res.mimeType || "audio/mpeg"};base64,${b64}`);
-            falandoAgora = true;
-            setAuroraMode("speaking");
-            audioElevenAtual.onended = audioElevenAtual.onerror = () => {
-              falandoAgora = false;
-              if (liveAtivo && gMicAtivo) { setAuroraMode("listening"); iniciarLoopEscuta(); }
-              else setAuroraMode("idle");
-            };
-            audioElevenAtual.play().catch(() => fallbackNativo("Navegador bloqueou o áudio (autoplay)."));
-          } else {
-            fallbackNativo((res && (res.erro || res.motivo)) || "Resposta sem áudio.");
-          }
-        },
-        (err) => fallbackNativo((err && err.message) || "Falha no backend.")
-      );
-      if (!chamado) fallbackNativo("Fora do Apps Script e sem META_BR_API_URL.");
-    }
 
     function iniciarLive() {
       const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -1375,42 +1393,61 @@
     }
 
     function iniciarLoopEscuta() {
-      if (!liveAtivo || !gMicAtivo || falandoAgora) return;
-      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-      try {
-        try { recLive?.abort(); } catch (e) {}
-        recLive = new SR();
-        recLive.lang = "pt-BR";
-        recLive.continuous = false;
-        recLive.interimResults = true;
-        recLive.onresult = e => {
-          let parcial = "", finalTxt = "";
-          for (let i = e.resultIndex; i < e.results.length; i++) {
-            const t = e.results[i][0].transcript;
-            if (e.results[i].isFinal) finalTxt += t; else parcial += t;
-          }
-          setCalloutText((finalTxt || parcial).trim() || "Ouvindo...", false);
-          if (finalTxt.trim()) {
-            gMicAtivo = false;
-            document.getElementById("gMicBtn")?.classList.remove("live-glow");
-            pararLive();
-            enviarGemini(finalTxt.trim(), true);
-          }
-        };
-        recLive.onend = () => { if (liveAtivo && gMicAtivo && !falandoAgora) setTimeout(iniciarLoopEscuta, 350); };
-        recLive.onerror = (e) => {
-          if (e && (e.error === "not-allowed" || e.error === "service-not-allowed")) {
-            gMicAtivo = false;
-            document.getElementById("gMicBtn")?.classList.remove("live-glow");
-            setCalloutText("Permissão de microfone negada no Android.", true);
-            pararLive();
-            return;
-          }
-          if (liveAtivo && gMicAtivo && !falandoAgora) setTimeout(iniciarLoopEscuta, 800);
-        };
-        recLive.start();
-      } catch (err) {}
-    }
+  if (!liveAtivo || !gMicAtivo || falandoAgora) return;
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) {
+    setCalloutText("Reconhecimento de voz não suportado neste WebView.", true);
+    return;
+  }
+  try {
+    try { recLive?.abort(); } catch (e) {}
+    recLive = new SR();
+    recLive.lang = "pt-BR";
+    recLive.continuous = false;
+    recLive.interimResults = true;
+
+    let encerrouComErroFatal = false;
+
+    recLive.onresult = e => {
+      let parcial = "", finalTxt = "";
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        const t = e.results[i][0].transcript;
+        if (e.results[i].isFinal) finalTxt += t; else parcial += t;
+      }
+      setCalloutText((finalTxt || parcial).trim() || "Ouvindo...", false);
+      if (finalTxt.trim()) {
+        gMicAtivo = false;
+        document.getElementById("gMicBtn")?.classList.remove("live-glow");
+        pararLive();
+        enviarGemini(finalTxt.trim(), true);
+      }
+    };
+
+    recLive.onend = () => {
+      if (!encerrouComErroFatal && liveAtivo && gMicAtivo && !falandoAgora) {
+        setTimeout(iniciarLoopEscuta, 450);
+      }
+    };
+
+    recLive.onerror = (e) => {
+      const err = e && e.error;
+      if (err === "not-allowed" || err === "service-not-allowed") {
+        encerrouComErroFatal = true;
+        gMicAtivo = false;
+        document.getElementById("gMicBtn")?.classList.remove("live-glow");
+        setCalloutText("Permissão de microfone negada no Android.", true);
+        pararLive();
+      } else if (err === "no-speech") {
+        setCalloutText("Não ouvi nada. Fale novamente...", false);
+      }
+    };
+
+    recLive.start();
+  } catch (err) {
+    setCalloutText("Erro ao iniciar o microfone: " + (err.message || err), true);
+  }
+}
+
 
     function pararLive() {
       liveAtivo = false;
