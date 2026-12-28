@@ -680,8 +680,10 @@
     let filtroExtratoAtual = "Todos", isSim = false, eyeClosed = localStorage.getItem("eyeClosed") !== "0", eyeAutoTimer = null, ordensTemp = [], modoRua = false;
     let telaContextoBase64 = "";
 
+    const DEFAULT_LOGO_SVG = "data:image/svg+xml;utf8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#0ea5e9"/><stop offset="55%" stop-color="#10b981"/><stop offset="100%" stop-color="#f59e0b"/></linearGradient></defs><rect width="128" height="128" rx="32" fill="#070b14"/><rect x="6" y="6" width="116" height="116" rx="28" fill="url(#g)" opacity="0.22" stroke="#38bdf8" stroke-width="3"/><polygon points="64,22 106,64 64,106 22,64" fill="#10b981" opacity="0.9"/><circle cx="64" cy="64" r="20" fill="#facc15"/><path d="M51 66 Q64 56 77 66" fill="none" stroke="#0284c7" stroke-width="5" stroke-linecap="round"/></svg>');
+
     let config = {
-      nomeApp: "Meta Brasil 2027", appIconEmoji: "🇧🇷", appLogoDataUrl: "",
+      nomeApp: "Meta Brasil 2027", appIconEmoji: "🇧🇷", appLogoDataUrl: DEFAULT_LOGO_SVG,
       nomeLivre: "Livre p/ Brasil", nomeObj1: "🎫 Passagem", nomeObj2: "✈️ Viagem",
       nomeCenA: "A — Recesso", nomeCenB: "B — Escola", metaPassagem: 1375.00, metaGlobal: 2796.50, reservaPCX: 300.00,
       dataPassagem: "2027-02-08", dataViagem: "2027-04-08", cenario: "A", metaDiaAlvo: 45.00, metaDiaMin: 15.00, cotaFixaSem: 231.25,
@@ -808,11 +810,12 @@
     function aplicarIconeApp() {
       const box = document.getElementById("appLogoBox");
       if (!box) return;
-      if (config.appLogoDataUrl) box.innerHTML = `<img src="${config.appLogoDataUrl}" alt="Logo" class="w-full h-full object-cover">`;
+      const logoSrc = config.appLogoDataUrl || DEFAULT_LOGO_SVG;
+      if (logoSrc) box.innerHTML = `<img src="${logoSrc}" alt="Logo" class="w-full h-full object-cover">`;
       else box.textContent = config.appIconEmoji || "🇧🇷";
     }
     function setAppIconEmoji(emoji) { config.appIconEmoji = emoji; config.appLogoDataUrl = ""; aplicarIconeApp(); salvarLocal(); mostrarToast("Ícone atualizado!"); }
-    function limparLogoImagem() { config.appLogoDataUrl = ""; aplicarIconeApp(); salvarLocal(); mostrarToast("Voltando para emoji."); }
+    function limparLogoImagem() { config.appLogoDataUrl = DEFAULT_LOGO_SVG; aplicarIconeApp(); salvarLocal(); mostrarToast("Logo padrão restaurada."); }
     function handleLogoUpload(e) { const file = e.target.files[0]; if (!file) return; const reader = new FileReader(); reader.onload = ev => { config.appLogoDataUrl = ev.target.result; aplicarIconeApp(); salvarLocal(); mostrarToast("Logo aplicada!"); }; reader.readAsDataURL(file); e.target.value = ""; }
 
     function aplicarNomes() {
@@ -894,6 +897,7 @@
         const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem("metaBrStateV44") || localStorage.getItem("metaBrStateV43") || localStorage.getItem("metaBrStateV42");
         if (!raw) return; const d = JSON.parse(raw);
         if (d.config) config = { ...config, ...d.config };
+        if (!config.appLogoDataUrl) config.appLogoDataUrl = DEFAULT_LOGO_SVG;
         if (d.pcxData) pcxData = { ...pcxData, ...d.pcxData, checklist: d.pcxData.checklist || pcxData.checklist };
         if (Array.isArray(d.categorias) && d.categorias.length) categorias = d.categorias;
         if (Array.isArray(d.fixas)) fixas = d.fixas;
@@ -922,6 +926,7 @@
           if (!d || typeof d !== "object" || !d.config) return mostrarToast("Arquivo de backup inválido.", true);
           if (!confirm("Restaurar este backup vai substituir os dados atuais no aparelho. Continuar?")) return;
           config = { ...config, ...d.config };
+          if (!config.appLogoDataUrl) config.appLogoDataUrl = DEFAULT_LOGO_SVG;
           if (d.pcxData) pcxData = { ...pcxData, ...d.pcxData, checklist: d.pcxData.checklist || pcxData.checklist };
           if (Array.isArray(d.categorias) && d.categorias.length) categorias = d.categorias;
           if (Array.isArray(d.fixas)) fixas = d.fixas;
