@@ -716,13 +716,14 @@
             }
           }
           try { await SpeechRecognition.stop(); } catch (_) {}
+          try { await SpeechRecognition.removeAllListeners(); } catch (_) {}
           if (callbackStatus) callbackStatus('Ouvindo...');
           const result = await SpeechRecognition.start({
             language: 'pt-BR',
             maxResults: 1,
             prompt: 'Pode falar...',
-            partialResults: false,
-            popup: false
+            partialResults: true,
+            popup: true
           });
           if (result && result.matches && result.matches.length > 0) {
             callbackTexto(result.matches[0]);
@@ -1367,16 +1368,10 @@
 
         const onFinish = () => {
           falandoAgora = false;
-          if (liveAtivo && gMicAtivo) {
-            setAuroraMode("listening");
-            if (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) {
-              iniciarLive();
-            } else {
-              iniciarLoopEscuta();
-            }
-          } else {
-            setAuroraMode("idle");
-          }
+          liveAtivo = false;
+          gMicAtivo = false;
+          document.getElementById("gMicBtn")?.classList.remove("live-glow");
+          setAuroraMode("idle");
         };
 
         if (
@@ -1449,16 +1444,10 @@
               const cleanup = () => {
                 URL.revokeObjectURL(blobUrl);
                 falandoAgora = false;
-                if (liveAtivo && gMicAtivo) {
-                  setAuroraMode("listening");
-                  if (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) {
-                    iniciarLive();
-                  } else {
-                    iniciarLoopEscuta();
-                  }
-                } else {
-                  setAuroraMode("idle");
-                }
+                liveAtivo = false;
+                gMicAtivo = false;
+                document.getElementById("gMicBtn")?.classList.remove("live-glow");
+                setAuroraMode("idle");
               };
 
               audioElevenAtual.onended = cleanup;
