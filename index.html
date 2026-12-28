@@ -1,4 +1,3 @@
-```html
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -744,6 +743,13 @@
     ];
     /* ================= FIX: MICROFONE NATIVO & WEB ================= */
     async function ouvirVozNativa(callbackTexto, callbackStatus) {
+      const resetMicUI = () => {
+        if (typeof liveAtivo !== "undefined") liveAtivo = false;
+        if (typeof gMicAtivo !== "undefined") gMicAtivo = false;
+        document.getElementById("gMicBtn")?.classList.remove("live-glow");
+        if (typeof desligarAuroraAudio === "function") desligarAuroraAudio();
+        else if (typeof setAuroraMode === "function") setAuroraMode("idle");
+      };
       if (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform() && window.Capacitor.Plugins && window.Capacitor.Plugins.SpeechRecognition) {
         const { SpeechRecognition } = window.Capacitor.Plugins;
         let textoCapturado = '';
@@ -755,15 +761,12 @@
           if (timer) clearTimeout(timer);
           try { await SpeechRecognition.stop(); } catch (_) {}
           try { await SpeechRecognition.removeAllListeners(); } catch (_) {}
+          resetMicUI();
           if (textoCapturado.trim()) {
             const finalTxt = textoCapturado.trim();
             if (callbackTexto) callbackTexto(finalTxt);
             if (callbackStatus) callbackStatus('');
           } else {
-            if (typeof liveAtivo !== "undefined") liveAtivo = false;
-            if (typeof gMicAtivo !== "undefined") gMicAtivo = false;
-            document.getElementById("gMicBtn")?.classList.remove("live-glow");
-            if (typeof setAuroraMode === "function") setAuroraMode("idle");
             if (callbackStatus) callbackStatus(motivoErro || 'Não ouvi nada. Toque no microfone para tentar novamente.');
           }
         };
@@ -787,7 +790,7 @@
               textoCapturado = data.matches[0].trim();
               if (callbackStatus) callbackStatus('Ouvindo: ' + textoCapturado);
               if (timer) clearTimeout(timer);
-              timer = setTimeout(() => finalizar(), 1800);
+              timer = setTimeout(() => finalizar(), 1600);
             }
           });
           if (callbackStatus) callbackStatus('Ouvindo... Pode falar.');
@@ -809,34 +812,56 @@
         return;
       }
       const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      const isIframeAppsScript = !!(window.google && google.script && google.script.run);
       if (!SpeechRec) {
-        if (typeof liveAtivo !== "undefined") liveAtivo = false;
-        if (callbackStatus) callbackStatus('Reconhecimento de voz não suportado neste navegador.');
+        resetMicUI();
+        if (callbackStatus) {
+          callbackStatus(
+            isIframeAppsScript
+              ? 'Microfone indisponível no iframe do Apps Script. Abra o app fora do iframe ou use o APK.'
+              : 'Reconhecimento de voz não suportado neste navegador.'
+          );
+        }
         return;
       }
       const rec = new SpeechRec();
       rec.lang = 'pt-BR';
       rec.interimResults = false;
       rec.maxAlternatives = 1;
+      let recebeuResultado = false;
       rec.onstart = () => { if (callbackStatus) callbackStatus('Ouvindo...'); };
       rec.onresult = (e) => {
-        const texto = e.results[0][0].transcript;
-        if (callbackTexto) callbackTexto(texto);
+        recebeuResultado = true;
+        const texto = e?.results?.[0]?.[0]?.transcript?.trim() || '';
+        resetMicUI();
+        if (texto && callbackTexto) callbackTexto(texto);
+        if (callbackStatus) callbackStatus('');
       };
       rec.onerror = (e) => {
-        if (typeof liveAtivo !== "undefined") liveAtivo = false;
-        const isIframeAppsScript = !!(window.google && google.script && google.script.run);
+        resetMicUI();
         const errName = e && e.error;
         let msg = 'Erro ao ouvir.';
         if (errName === 'not-allowed' || errName === 'service-not-allowed') {
           msg = isIframeAppsScript ? 'Microfone bloqueado: o iframe do Apps Script restringe o acesso por segurança do navegador.' : 'Permissão de microfone negada no navegador.';
         } else if (errName === 'no-speech') {
           msg = 'Não ouvi nada. Toque no microfone para falar novamente.';
+        } else if (errName === 'audio-capture') {
+          msg = 'Microfone ocupado ou não encontrado.';
+        } else if (errName === 'network') {
+          msg = 'Sem conexão com o serviço de voz.';
         }
         if (callbackStatus) callbackStatus(msg);
       };
-      rec.onend = () => { if (callbackStatus) callbackStatus(''); };
-      rec.start();
+      rec.onend = () => {
+        if (!recebeuResultado) resetMicUI();
+        if (callbackStatus) callbackStatus('');
+      };
+      try {
+        rec.start();
+      } catch (err) {
+        resetMicUI();
+        if (callbackStatus) callbackStatus('Falha ao iniciar microfone: ' + (err?.message || err));
+      }
     }
     function atualizarBadgeAmbienteMic() {
       const badge = document.getElementById("micEnvBadge");
@@ -1047,7 +1072,7 @@
     function carregarLocal() {
       try {
         const rawMem = localStorage.getItem(IA_MEMORIAS_STORAGE);
-        if (rawMem) window.iaMemoriasCache = JSON.parse(rawMem);
+        if (rawMem) window.iaMemoriasCache = normalizarMemoriasIA(JSON.parse(rawMem));
       } catch (e) {}
       try {
         const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem("metaBrStateV44") || localStorage.getItem("metaBrStateV43") || localStorage.getItem("metaBrStateV42");
@@ -1117,9 +1142,10 @@
       );
       if (chamado) {
         chamarBackend("lerMemoriaIA", [20], (memRes) => {
-          if (memRes && memRes.ok && Array.isArray(memRes.memorias)) {
-            window.iaMemoriasCache = memRes.memorias;
-            localStorage.setItem(IA_MEMORIAS_STORAGE, JSON.stringify(memRes.memorias));
+          const remotas = normalizarMemoriasIA(memRes);
+          if (remotas.length || (memRes && memRes.ok)) {
+            window.iaMemoriasCache = mesclarMemoriasIA(window.iaMemoriasCache || [], remotas);
+            try { localStorage.setItem(IA_MEMORIAS_STORAGE, JSON.stringify(window.iaMemoriasCache)); } catch (_) {}
           }
         });
         chamarBackend("obterCotacaoGBP_BRL", [], (res) => {
@@ -1729,6 +1755,36 @@
         iaMemorias: Array.isArray(window.iaMemoriasCache) ? window.iaMemoriasCache.slice(-10) : []
       };
     }
+    function normalizarMemoriasIA(raw) {
+      const lista = Array.isArray(raw)
+        ? raw
+        : Array.isArray(raw?.memorias)
+          ? raw.memorias
+          : Array.isArray(raw?.dados)
+            ? raw.dados
+            : [];
+      return lista
+        .map((m) => {
+          if (!m) return null;
+          if (typeof m === "string") return { dataHora: hojeISO(), tipo: "Nota", conteudo: m.trim() };
+          const conteudo = String(m.conteudo ?? m.texto ?? m.memoria ?? "").trim();
+          if (!conteudo) return null;
+          return {
+            dataHora: String(m.dataHora ?? m.data ?? hojeISO()),
+            tipo: String(m.tipo || "Nota"),
+            conteudo
+          };
+        })
+        .filter(Boolean);
+    }
+    function mesclarMemoriasIA(locais, remotas) {
+      const mapa = new Map();
+      [...(remotas || []), ...(locais || [])].forEach((m) => {
+        const chave = `${m.tipo}|${m.conteudo}`.toLowerCase();
+        mapa.set(chave, m);
+      });
+      return Array.from(mapa.values()).slice(-50);
+    }
     function registrarMemoriaIA(tipo, conteudo) {
       const texto = String(conteudo || "").trim();
       if (!texto) return;
@@ -1737,12 +1793,12 @@
         tipo: tipo || "Nota",
         conteudo: texto
       };
-      if (!Array.isArray(window.iaMemoriasCache)) window.iaMemoriasCache = [];
-      window.iaMemoriasCache.push(item);
-      if (window.iaMemoriasCache.length > 50) window.iaMemoriasCache = window.iaMemoriasCache.slice(-50);
-      localStorage.setItem(IA_MEMORIAS_STORAGE, JSON.stringify(window.iaMemoriasCache));
+      window.iaMemoriasCache = mesclarMemoriasIA(window.iaMemoriasCache || [], [item]);
+      try { localStorage.setItem(IA_MEMORIAS_STORAGE, JSON.stringify(window.iaMemoriasCache)); } catch (_) {}
       chamarBackend("salvarMemoriaIA", [item.tipo, item.conteudo], (res) => {
-        if (res && res.ok) console.log("Memória salva na aba IA_Memoria.");
+        if (res && res.ok === false) {
+          mostrarToast("Memória salva local; falha ao sincronizar na planilha.", true);
+        }
       });
     }
     async function enviarGemini(textoDireto, viaLive = false) {
@@ -1948,4 +2004,3 @@
   </script>
 </body>
 </html>
-```
