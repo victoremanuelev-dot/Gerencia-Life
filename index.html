@@ -589,6 +589,19 @@
           <button onclick="limparElevenConfig()" class="px-3 py-2 rounded-xl bg-white/10 border border-white/15 text-xs font-bold">Limpar</button>
         </div>
       </div>
+      <div class="card p-4 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <div class="text-xs font-bold">🎙️ Diagnóstico & Teste de Microfone</div>
+          <span id="micEnvBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white/10">Detectando...</span>
+        </div>
+        <div id="micTestStatus" class="text-[11px] p-2.5 rounded-xl bg-black/20 border border-white/10" style="color:var(--muted)">
+          Clique em "Testar Microfone" para pedir permissão, ouvir sua voz e ver o que foi entendido.
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" onclick="pedirPermissaoMicrofone()" class="py-2 rounded-xl bg-amber-500/25 border border-amber-400/40 text-xs font-bold">🔓 Ativar Permissão</button>
+          <button type="button" onclick="testarMicrofoneCompleto()" class="py-2 rounded-xl bg-emerald-500/25 border border-emerald-400/40 text-xs font-bold">▶️ Testar Microfone</button>
+        </div>
+      </div>
     </section>
   </main>
 
@@ -641,7 +654,7 @@
   </nav>
 
   <script>
-    window.META_BR_API_URL = "https://script.google.com/macros/s/AKfycbzg7_TG3e5lLtP2g6Tv0DNnKhs0troHg2SvEoaNRDSaBbL59xqEi3dE3y4_7hkwKuJcaQ/exec";
+    window.META_BR_API_URL = "https://script.google.com/macros/s/AKfycbzwVeea41po0GEbE1QGceA8b9IYPCfj_mr09FpZSRoArpT6BsUkrlFjDLMpCS3M-0xw1Q/exec";
 
     window.META_BR_ENV = {
       isAppsScript: !!(window.google && google.script && google.script.run),
@@ -676,7 +689,9 @@
 
     const STORAGE_KEY = "metaBrStateV45";
     const GEMINI_KEY_STORAGE = "metaBrGeminiKey";
+    const IA_MEMORIAS_STORAGE = "metaBrIAMemorias";
     const BONUS_SEMANA0 = 116.0;
+    window.iaMemoriasCache = [];
     let filtroExtratoAtual = "Todos", isSim = false, eyeClosed = localStorage.getItem("eyeClosed") !== "0", eyeAutoTimer = null, ordensTemp = [], modoRua = false;
     let telaContextoBase64 = "";
 
@@ -721,7 +736,6 @@
           try { await SpeechRecognition.stop(); } catch (_) {}
           try { await SpeechRecognition.removeAllListeners(); } catch (_) {}
           if (callbackStatus) callbackStatus('Ouvindo...');
-          // FIX: partialResults: false com popup: true garante retorno confiável em result.matches no Android
           const result = await SpeechRecognition.start({
             language: 'pt-BR',
             maxResults: 1,
@@ -762,6 +776,93 @@
       };
       rec.onend = () => { if (callbackStatus) callbackStatus(''); };
       rec.start();
+    }
+
+    function atualizarBadgeAmbienteMic() {
+      const badge = document.getElementById("micEnvBadge");
+      if (!badge) return;
+      if (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) {
+        badge.textContent = "APK Android";
+        badge.className = "text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300";
+      } else if (window.META_BR_ENV && window.META_BR_ENV.isAppsScript) {
+        badge.textContent = "Apps Script";
+        badge.className = "text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300";
+      } else {
+        badge.textContent = "Web";
+        badge.className = "text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300";
+      }
+    }
+
+    function setMicTestFeedback(msg, tipo = "info") {
+      const box = document.getElementById("micTestStatus");
+      if (!box) return;
+      box.textContent = msg;
+      box.style.color = tipo === "ok" ? "#6ee7b7" : tipo === "erro" ? "#fda4af" : "var(--text)";
+      box.style.borderColor = tipo === "ok" ? "rgba(16,185,129,0.5)" : tipo === "erro" ? "rgba(244,63,94,0.5)" : "var(--border)";
+    }
+
+    async function pedirPermissaoMicrofone() {
+      atualizarBadgeAmbienteMic();
+      setMicTestFeedback("Solicitando permissão de microfone...", "info");
+
+      if (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform() && window.Capacitor.Plugins.SpeechRecognition) {
+        try {
+          const { SpeechRecognition } = window.Capacitor.Plugins;
+          const avail = await SpeechRecognition.available();
+          if (!avail || !avail.available) {
+            setMicTestFeedback("❌ Serviço de voz indisponível neste Android.", "erro");
+            return false;
+          }
+          const req = await SpeechRecognition.requestPermissions();
+          if (req && req.speechRecognition === "granted") {
+            setMicTestFeedback("✅ Permissão concedida no Android! Agora clique em Testar Microfone.", "ok");
+            return true;
+          }
+          setMicTestFeedback("❌ Permissão negada. Ative o microfone nas Configurações do app no celular.", "erro");
+          return false;
+        } catch (err) {
+          setMicTestFeedback("❌ Erro nativo: " + (err.message || err), "erro");
+          return false;
+        }
+      }
+
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        setMicTestFeedback("❌ Navegador ou iframe do Apps Script não permite acesso direto ao microfone.", "erro");
+        return false;
+      }
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        stream.getTracks().forEach(t => t.stop());
+        setMicTestFeedback("✅ Permissão concedida na Web! Agora clique em Testar Microfone.", "ok");
+        return true;
+      } catch (err) {
+        const msg = err && err.name === "NotAllowedError"
+          ? "❌ Permissão bloqueada pelo navegador ou pelo iframe do Apps Script."
+          : "❌ Falha ao acessar microfone: " + (err.message || err);
+        setMicTestFeedback(msg, "erro");
+        return false;
+      }
+    }
+
+    async function testarMicrofoneCompleto() {
+      atualizarBadgeAmbienteMic();
+      setMicTestFeedback("Preparando teste... fale uma frase curta quando começar.", "info");
+
+      const ok = await pedirPermissaoMicrofone();
+      if (!ok) return;
+
+      ouvirVozNativa(
+        (texto) => {
+          setMicTestFeedback(`✅ Voz reconhecida: "${texto}"`, "ok");
+          mostrarToast("Microfone OK!");
+          falarTexto("Microfone funcionando! Você disse: " + texto);
+        },
+        (status) => {
+          if (!status) return;
+          const isErro = status.toLowerCase().includes("erro") || status.toLowerCase().includes("negada") || status.toLowerCase().includes("não ouvi");
+          setMicTestFeedback((isErro ? "⚠️ " : "🎙️ ") + status, isErro ? "erro" : "info");
+        }
+      );
     }
 
     const hojeISO = () => {
@@ -901,6 +1002,10 @@
     function salvarLocal() { localStorage.setItem(STORAGE_KEY, JSON.stringify({ config, pcxData, categorias, fixas, lancamentos, acoes, dividas, calDiary })); }
     function carregarLocal() {
       try {
+        const rawMem = localStorage.getItem(IA_MEMORIAS_STORAGE);
+        if (rawMem) window.iaMemoriasCache = JSON.parse(rawMem);
+      } catch (e) {}
+      try {
         const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem("metaBrStateV44") || localStorage.getItem("metaBrStateV43") || localStorage.getItem("metaBrStateV42");
         if (!raw) return; const d = JSON.parse(raw);
         if (d.config) config = { ...config, ...d.config };
@@ -970,6 +1075,12 @@
         (err) => { badge.textContent = "● Erro"; mostrarToast("Erro: " + ((err && err.message) || err), true); }
       );
       if (chamado) {
+        chamarBackend("lerMemoriaIA", [20], (memRes) => {
+          if (memRes && memRes.ok && Array.isArray(memRes.memorias)) {
+            window.iaMemoriasCache = memRes.memorias;
+            localStorage.setItem(IA_MEMORIAS_STORAGE, JSON.stringify(memRes.memorias));
+          }
+        });
         chamarBackend("obterCotacaoGBP_BRL", [], (res) => {
           if (res?.taxa) {
             config.cambioBrl = Number(res.taxa);
@@ -1103,7 +1214,7 @@
     function confirmarOrdensIA() { const hoje = hojeISO(), reg = calDiary[hoje] || adaptarLinhaDiarioBD(hoje, {}); let addCount = 0; ordensTemp.forEach((o, i) => { if (document.getElementById("ordChk_" + i)?.checked) { reg.deliveroo = Number(reg.deliveroo || 0) + Number(o.valor || 0); reg.gorjeta = Number(reg.gorjeta || 0) + Number(o.gorjeta || 0); reg.milhasDelivery = Number(reg.milhasDelivery || 0) + Number(o.milhas || 0); reg.delivQtd = Number(reg.delivQtd || 0) + 1; reg.ordensDetalhes = [...(reg.ordensDetalhes || []), o]; addCount++; } }); reg.status = "Realizado"; calDiary[hoje] = reg; salvarLocal(); atualizarTela(); fecharModal("modalPrint"); chamarBackend("salvarDiarioBD", [montarPayloadDiarioBD(reg)]); mostrarToast(`${addCount} corrida(s) adicionada(s)!`); }
     function salvarMilhasHoje() { const hoje = hojeISO(), reg = calDiary[hoje] || adaptarLinhaDiarioBD(hoje, {}); reg.milhasDelivery = Number(document.getElementById("inpMilhasDelPCX").value || 0); reg.milhasPcxTotal = Number(document.getElementById("inpMilhasTotPCX").value || 0); reg.milhasPessoais = Math.max(0, Number((reg.milhasPcxTotal - reg.milhasDelivery).toFixed(2))); calDiary[hoje] = reg; salvarLocal(); renderPCX(); atualizarTela(); chamarBackend("salvarDiarioBD", [montarPayloadDiarioBD(reg)]); mostrarToast("Milhas salvas!"); }
 
-    function irAba(nome) { document.querySelectorAll(".tab-page").forEach(s => s.classList.remove("active")); document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active")); document.getElementById("tab-" + nome)?.classList.add("active"); document.querySelector(`.nav-btn[data-tab="${nome}"]`)?.classList.add("active"); if (nome === "calendario") AgendaModulo.renderizar(); if (nome === "pcx") renderPCX(); }
+    function irAba(nome) { document.querySelectorAll(".tab-page").forEach(s => s.classList.remove("active")); document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active")); document.getElementById("tab-" + nome)?.classList.add("active"); document.querySelector(`.nav-btn[data-tab="${nome}"]`)?.classList.add("active"); if (nome === "calendario") AgendaModulo.renderizar(); if (nome === "pcx") renderPCX(); if (nome === "config") atualizarBadgeAmbienteMic(); }
     function setTheme(t) { config.tema = t; aplicarTema(t); salvarLocal(); }
     function aplicarTema(t) { document.body.setAttribute("data-theme", t || "glass"); document.querySelectorAll("#themeButtons .theme-chip").forEach(b => b.classList.toggle("active", b.dataset.t === t)); resizeAuroraCanvases(); }
     function recalcularLancForm() { const modo = document.getElementById("inpModoLanc").value, taxa = parseFloat(document.getElementById("inpTaxaLanc").value) || 0, qtd = parseFloat(document.getElementById("inpQtdLanc").value) || 0; if (modo !== "fixo") document.getElementById("inpValor").value = (taxa * qtd).toFixed(2); }
@@ -1219,7 +1330,6 @@
         if (auroraMode === "speaking") {
           auroraTarget = 0.35 + Math.abs(Math.sin(auroraPhase * 2.5)) * 0.55;
         } else if (auroraMode === "listening") {
-          // FIX: Pulso suave visual enquanto escuta sem travar o microfone com getUserMedia
           auroraTarget = 0.25 + Math.abs(Math.sin(auroraPhase * 1.8)) * 0.35;
         } else if (auroraMode === "idle") {
           auroraTarget = 0;
@@ -1497,7 +1607,6 @@
         return;
       }
 
-      // FIX: NÃO chamar ligarAuroraAudio() aqui para não travar o microfone antes do SpeechRecognition
       const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
       if (!SR) {
         setCalloutText("Reconhecimento de voz não suportado neste WebView.", true);
@@ -1637,7 +1746,8 @@
         pcxMilhas: Number(pcxData.milhasAtual || 0),
         pcxOleoRestanteMi: Number(oleoRestante.toFixed(0)),
         diasRegistradosDiario: Object.keys(calDiary).length,
-        ultimosLancamentos: lancamentos.slice(0, 5).map(l => `${normalizarDataISO(l.data)} ${l.tipo} £${Number(l.valor || 0).toFixed(2)} (${l.descricao || l.categoria})`)
+        ultimosLancamentos: lancamentos.slice(0, 5).map(l => `${normalizarDataISO(l.data)} ${l.tipo} £${Number(l.valor || 0).toFixed(2)} (${l.descricao || l.categoria})`),
+        iaMemorias: Array.isArray(window.iaMemoriasCache) ? window.iaMemoriasCache.slice(-10) : []
       };
     }
 
@@ -1650,7 +1760,6 @@
       const key = (localStorage.getItem(GEMINI_KEY_STORAGE) || config.geminiKey || "").trim();
       const contextoTela = montarContextoBancoDados();
 
-      // FIX: Permite chamar o backend tanto no Apps Script quanto via META_BR_API_URL (Capacitor / standalone HTML)
       if ((window.META_BR_ENV.isAppsScript || window.META_BR_ENV.apiUrl) && !telaContextoBase64) {
         const chamado = chamarBackend(
           "consultarCoachGeminiLive",
@@ -1686,7 +1795,8 @@
         return;
       }
       try {
-        const resumo = `App ${contextoTela.app}, data ${contextoTela.dataHoje}, aba ${contextoTela.aba}, ${contextoTela.faltaHoje} (feito hoje £${contextoTela.feitoHojeGBP}/£${contextoTela.metaDiaAlvoGBP}), saldo real £${contextoTela.saldoRealGBP} (entradas £${contextoTela.totalEntradasGBP}, saídas £${contextoTela.totalSaidasGBP}), livre p/ Brasil £${contextoTela.livreBrasilGBP}, últimos 7 dias +£${contextoTela.ultimos7DiasEntGBP} / -£${contextoTela.ultimos7DiasSaiGBP}, falta passagem £${contextoTela.metaPassagemRestGBP}, falta viagem £${contextoTela.metaViagemRestGBP}, dívidas £${contextoTela.totalDividasGBP}, câmbio £1=R$${contextoTela.cambioBrl}, PCX ${contextoTela.pcxMilhas} mi (óleo resta ${contextoTela.pcxOleoRestanteMi} mi).`;
+        const memResumo = (contextoTela.iaMemorias || []).map(m => `[${m.dataHora} - ${m.tipo}] ${m.conteudo}`).join(" | ");
+        const resumo = `App ${contextoTela.app}, data ${contextoTela.dataHoje}, aba ${contextoTela.aba}, ${contextoTela.faltaHoje} (feito hoje £${contextoTela.feitoHojeGBP}/£${contextoTela.metaDiaAlvoGBP}), saldo real £${contextoTela.saldoRealGBP} (entradas £${contextoTela.totalEntradasGBP}, saídas £${contextoTela.totalSaidasGBP}), livre p/ Brasil £${contextoTela.livreBrasilGBP}, últimos 7 dias +£${contextoTela.ultimos7DiasEntGBP} / -£${contextoTela.ultimos7DiasSaiGBP}, falta passagem £${contextoTela.metaPassagemRestGBP}, falta viagem £${contextoTela.metaViagemRestGBP}, dívidas £${contextoTela.totalDividasGBP}, câmbio £1=R$${contextoTela.cambioBrl}, PCX ${contextoTela.pcxMilhas} mi (óleo resta ${contextoTela.pcxOleoRestanteMi} mi). Memórias: ${memResumo || "nenhuma"}.`;
         const parts = [{ text: `Responda bem curto e natural em português (máx 2 frases) usando os dados reais do usuário. Contexto: ${resumo}. Pergunta: ${q}` }];
         if (telaContextoBase64) parts.push({ inlineData: { mimeType: "image/jpeg", data: telaContextoBase64 } });
         const contents = [...chatHistorico.slice(-5).map(m => ({ role: m.role, parts: [{ text: m.text }] })), { role: "user", parts }];
@@ -1765,6 +1875,7 @@
     document.addEventListener("DOMContentLoaded", () => {
       carregarLocal(); document.getElementById("inpData").value = hojeISO(); aplicarTema(config.tema || "glass");
       preencherConfigInputs(); preencherPCXInputs(); configurarFotoPainelPCX(); configurarDockArrastavel();
+      atualizarBadgeAmbienteMic();
       resizeAuroraCanvases(); iniciarLoopAuroraVisual();
       window.addEventListener("resize", resizeAuroraCanvases);
       atualizarTela(); AgendaModulo.iniciar(calDiary); sincronizarPlanilhaAgora();
