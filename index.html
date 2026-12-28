@@ -779,6 +779,7 @@
       atualizarBadgeAmbienteMic();
       setMicTestFeedback("Solicitando permissão de microfone...", "info");
       const isAppsScriptEnv = !!(window.google && google.script && google.script.run);
+      if (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform() && window.Capacitor.Plugins.SpeechRecognition) {
         try {
           const { SpeechRecognition } = window.Capacitor.Plugins;
           const avail = await SpeechRecognition.available();
