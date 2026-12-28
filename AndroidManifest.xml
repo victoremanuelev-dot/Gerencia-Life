@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:tools="http://schemas.android.com/tools"
-    package="com.gerencialife.app">
+    xmlns:tools="http://schemas.android.com/tools">
 
     <!-- Rede e sincronização -->
     <uses-permission android:name="android.permission.INTERNET" />
@@ -43,7 +42,6 @@
         android:requestLegacyExternalStorage="true"
         tools:targetApi="34">
 
-        <!-- Mantém o WebView/Capacitor e links externos funcionando -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -55,14 +53,13 @@
             </intent-filter>
         </activity>
 
-        <!-- Base declarativa para projeção de tela (exige classe nativa no build) -->
+        <!-- Descomentar apenas quando as classes nativas existirem em java/com/gerencialife/app/
         <service
             android:name=".ScreenShareService"
             android:enabled="true"
             android:exported="false"
             android:foregroundServiceType="mediaProjection" />
 
-        <!-- Base declarativa para retomada após reinício (exige classe nativa no build) -->
         <receiver
             android:name=".BootReceiver"
             android:enabled="false"
@@ -71,6 +68,7 @@
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
             </intent-filter>
         </receiver>
+        -->
 
     </application>
 </manifest>
