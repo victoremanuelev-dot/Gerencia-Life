@@ -195,6 +195,44 @@
   </style>
 </head>
 <body data-theme="glass">
+  <!-- ONBOARDING / SETUP INICIAL ANIMADO -->
+  <div id="setupOverlay" style="position:fixed;inset:0;z-index:20000;background:radial-gradient(circle at 20% 20%,rgba(56,189,248,0.28),transparent 50%),radial-gradient(circle at 80% 80%,rgba(168,85,247,0.25),transparent 50%),#070b14;display:none;align-items:center;justify-content:center;padding:18px;backdrop-filter:blur(24px);">
+    <div class="card w-full max-w-md p-5 space-y-3.5" style="animation:fadeIn 0.35s ease;background:rgba(15,23,42,0.92);border:1px solid rgba(56,189,248,0.35);">
+      <div class="text-center space-y-1">
+        <div style="font-size:38px;">🚀</div>
+        <h2 class="text-lg font-black">Configuração Inicial</h2>
+        <p class="text-[11px]" style="color:var(--muted)">Confirme suas chaves e teste microfone, armazenamento e permissões antes de abrir o app.</p>
+      </div>
+      <div class="space-y-2 text-xs">
+        <div>
+          <label class="text-[10px] font-bold" style="color:var(--muted)">URL do Apps Script (/exec)</label>
+          <input id="setupApiUrl" type="text" class="field" placeholder="https://script.google.com/macros/s/.../exec" />
+        </div>
+        <div>
+          <label class="text-[10px] font-bold" style="color:var(--muted)">Gemini API Key (pode deletar depois em Config)</label>
+          <input id="setupGeminiKey" type="password" class="field" placeholder="AQ... ou AIza..." />
+        </div>
+        <div class="grid grid-cols-2 gap-1.5">
+          <div>
+            <label class="text-[10px] font-bold" style="color:var(--muted)">ElevenLabs Voice ID</label>
+            <input id="setupElevenVoice" type="text" class="field" placeholder="Opcional" />
+          </div>
+          <div>
+            <label class="text-[10px] font-bold" style="color:var(--muted)">ElevenLabs API Key</label>
+            <input id="setupElevenKey" type="password" class="field" placeholder="Opcional" />
+          </div>
+        </div>
+      </div>
+      <div class="grid grid-cols-3 gap-1.5">
+        <button type="button" onclick="setupTestarMic()" class="py-2 rounded-xl bg-amber-500/20 border border-amber-400/40 text-[10px] font-bold">🎙️ Mic</button>
+        <button type="button" onclick="setupTestarStorage()" class="py-2 rounded-xl bg-sky-500/20 border border-sky-400/40 text-[10px] font-bold">💾 Storage</button>
+        <button type="button" onclick="setupTestarNotif()" class="py-2 rounded-xl bg-purple-500/20 border border-purple-400/40 text-[10px] font-bold">🔔 Permissões</button>
+      </div>
+      <div id="setupStatusBox" class="text-[11px] p-2 rounded-xl bg-black/30 border border-white/10" style="color:var(--muted)">Status: aguardando testes ou confirmação.</div>
+      <button type="button" onclick="concluirSetupInicial()" class="w-full py-2.5 rounded-xl bg-emerald-500 text-slate-950 text-xs font-black">✅ Confirmar e Abrir App</button>
+      <button type="button" onclick="fecharSetupSemSalvar()" class="w-full py-1.5 text-[10px] opacity-70">Pular por agora</button>
+    </div>
+  </div>
   <div class="bg-orbs"><div class="orb orb-1"></div><div class="orb orb-2"></div></div>
   <main id="appRoot" class="max-w-md mx-auto px-4 pt-3 space-y-3.5">
     <!-- Topo -->
@@ -626,7 +664,7 @@
     <button class="nav-btn" data-tab="config" onclick="irAba('config')"><span>⚙️</span><span>Config</span></button>
   </nav>
   <script>
-    window.META_BR_API_URL = "https://script.google.com/macros/s/AKfycbzwVeea41po0GEbE1QGceA8b9IYPCfj_mr09FpZSRoArpT6BsUkrlFjDLMpCS3M-0xw1Q/exec";
+    window.META_BR_API_URL = "https://script.google.com/macros/s/AKfycbzg7_TG3e5lLtP2g6Tv0DNnKhs0troHg2SvEoaNRDSaBbL59xqEi3dE3y4_7hkwKuJcaQ/exec";
     window.META_BR_ENV = {
       isAppsScript: !!(window.google && google.script && google.script.run),
       isCapacitor: !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()),
@@ -669,7 +707,7 @@
       nomeLivre: "Livre p/ Brasil", nomeObj1: "🎫 Passagem", nomeObj2: "✈️ Viagem",
       nomeCenA: "A — Recesso", nomeCenB: "B — Escola", metaPassagem: 1375.00, metaGlobal: 2796.50, reservaPCX: 300.00,
       dataPassagem: "2027-02-08", dataViagem: "2027-04-08", cenario: "A", metaDiaAlvo: 45.00, metaDiaMin: 15.00, cotaFixaSem: 231.25,
-      tema: "glass", geminiKey: "", cambioBrl: 7.20
+      tema: "glass", geminiKey: "AQ.Ab8RN6KUdMoTo5qfPuCAFVskQQuU48-6ZwmOs3K9zbrAC2OFRw", cambioBrl: 7.20
     };
     let pcxData = {
       modelo: "Honda PCX 125", placa: "RF68 MKP", milhasAtual: 0, oleoUltima: 0, oleoIntervalo: 2000,
@@ -724,7 +762,6 @@
           if (!disp || !disp.available) {
             await finalizar('Serviço de voz indisponível neste Android.');
             return;
-          }
           try { await SpeechRecognition.stop(); } catch (_) {}
           try { await SpeechRecognition.removeAllListeners(); } catch (_) {}
           await SpeechRecognition.addListener('partialResults', (data) => {
@@ -741,7 +778,7 @@
             language: 'pt-BR',
             maxResults: 2,
             partialResults: true,
-            popup: false
+            popup: true
           });
           if (!finalizado && result && result.matches && result.matches.length > 0 && result.matches[0].trim()) {
             textoCapturado = result.matches[0].trim();
@@ -1678,11 +1715,30 @@
         iaMemorias: Array.isArray(window.iaMemoriasCache) ? window.iaMemoriasCache.slice(-10) : []
       };
     }
+    function registrarMemoriaIA(tipo, conteudo) {
+      const texto = String(conteudo || "").trim();
+      if (!texto) return;
+      const item = {
+        dataHora: new Date().toLocaleString("pt-BR"),
+        tipo: tipo || "Nota",
+        conteudo: texto
+      };
+      if (!Array.isArray(window.iaMemoriasCache)) window.iaMemoriasCache = [];
+      window.iaMemoriasCache.push(item);
+      if (window.iaMemoriasCache.length > 50) window.iaMemoriasCache = window.iaMemoriasCache.slice(-50);
+      localStorage.setItem(IA_MEMORIAS_STORAGE, JSON.stringify(window.iaMemoriasCache));
+      chamarBackend("salvarMemoriaIA", [item.tipo, item.conteudo], (res) => {
+        if (res && res.ok) console.log("Memória salva na aba IA_Memoria.");
+      });
+    }
     async function enviarGemini(textoDireto, viaLive = false) {
       const q = (textoDireto || "").trim() || (telaContextoBase64 ? "Analise o que está nesta tela e dê uma sugestão prática." : "");
       if (!q) return;
       setCalloutText("Pensando...", false);
       chatHistorico.push({ role: "user", text: q });
+      if (/\b(lembr[ae]|anot[ae]|salv[ae]|guard[ae]|registr[ae]|mem[óo]ria)\b/i.test(q)) {
+        registrarMemoriaIA("Usuario", q);
+      }
       const key = (localStorage.getItem(GEMINI_KEY_STORAGE) || config.geminiKey || "").trim();
       const contextoTela = montarContextoBancoDados();
       if ((window.META_BR_ENV.isAppsScript || window.META_BR_ENV.apiUrl) && !telaContextoBase64) {
@@ -1793,7 +1849,70 @@
       function enviarParaPlanilha() { const reg = garantirDia(diaAtual); calDiary[reg.dataISO] = { ...reg }; salvarLocal(); chamarBackend("salvarDiarioBD", [montarPayloadDiarioBD(reg)]); }
       return { iniciar, renderizar, mudarMes, selecionar, mudarStatus, novaFrase, abrirModal, fecharModal, recalcularTurnos, abrirCamera, abrirVideo, alternarGravacaoAudio, removerMidia, removerFoto, excluirDia, toggleFotos, toggleHoras, salvar, abrirPreviewDia, proximoStory, anteriorStory, fecharPreviewDia };
     })();
+    function abrirSetupInicial(forcar = false) {
+      const ov = document.getElementById("setupOverlay");
+      if (!ov) return;
+      const done = localStorage.getItem("metaBrSetupDone") === "1";
+      if (done && !forcar) return;
+      document.getElementById("setupApiUrl").value = localStorage.getItem("metaBrApiUrl") || window.META_BR_API_URL || "";
+      document.getElementById("setupGeminiKey").value = localStorage.getItem(GEMINI_KEY_STORAGE) || config.geminiKey || "";
+      document.getElementById("setupElevenVoice").value = localStorage.getItem("gl_eleven_voice_id") || "";
+      document.getElementById("setupElevenKey").value = localStorage.getItem("gl_eleven_api_key") || "";
+      ov.style.display = "flex";
+    }
+    function setSetupStatus(msg, ok = true) {
+      const el = document.getElementById("setupStatusBox");
+      if (!el) return;
+      el.textContent = msg;
+      el.style.color = ok ? "#6ee7b7" : "#fda4af";
+    }
+    async function setupTestarMic() {
+      setSetupStatus("Testando permissão de microfone...", true);
+      const ok = await pedirPermissaoMicrofone();
+      setSetupStatus(ok ? "✅ Microfone autorizado!" : "❌ Microfone negado/indisponível.", ok);
+    }
+    async function setupTestarStorage() {
+      try {
+        localStorage.setItem("_mb_test", "ok");
+        const r = localStorage.getItem("_mb_test");
+        localStorage.removeItem("_mb_test");
+        const ok = r === "ok";
+        setSetupStatus(ok ? "✅ Armazenamento local OK!" : "❌ Falha no armazenamento.", ok);
+      } catch (e) { setSetupStatus("❌ Erro no armazenamento: " + e.message, false); }
+    }
+    async function setupTestarNotif() {
+      try {
+        if ("Notification" in window && Notification.permission !== "granted") {
+          const p = await Notification.requestPermission();
+          setSetupStatus("Permissão de notificação: " + p, p === "granted");
+        } else {
+          setSetupStatus("✅ Permissões verificadas!", true);
+        }
+      } catch (e) { setSetupStatus("Info: " + e.message, true); }
+    }
+    function concluirSetupInicial() {
+      const api = (document.getElementById("setupApiUrl").value || "").trim();
+      const gk = (document.getElementById("setupGeminiKey").value || "").trim();
+      const ev = (document.getElementById("setupElevenVoice").value || "").trim();
+      const ek = (document.getElementById("setupElevenKey").value || "").trim();
+      if (api) { localStorage.setItem("metaBrApiUrl", api); window.META_BR_API_URL = api; if (window.META_BR_ENV) window.META_BR_ENV.apiUrl = api; }
+      if (gk) { localStorage.setItem(GEMINI_KEY_STORAGE, gk); config.geminiKey = gk; }
+      if (ev) localStorage.setItem("gl_eleven_voice_id", ev);
+      if (ek) localStorage.setItem("gl_eleven_api_key", ek);
+      localStorage.setItem("metaBrSetupDone", "1");
+      salvarLocal();
+      preencherConfigInputs();
+      document.getElementById("setupOverlay").style.display = "none";
+      mostrarToast("Configuração salva!");
+    }
+    function fecharSetupSemSalvar() {
+      localStorage.setItem("metaBrSetupDone", "1");
+      document.getElementById("setupOverlay").style.display = "none";
+    }
     document.addEventListener("DOMContentLoaded", () => {
+      const savedApi = localStorage.getItem("metaBrApiUrl");
+      if (savedApi) { window.META_BR_API_URL = savedApi; if (window.META_BR_ENV) window.META_BR_ENV.apiUrl = savedApi; }
+      abrirSetupInicial(false);
       carregarLocal(); document.getElementById("inpData").value = hojeISO(); aplicarTema(config.tema || "glass");
       preencherConfigInputs(); preencherPCXInputs(); configurarFotoPainelPCX(); configurarDockArrastavel();
       atualizarBadgeAmbienteMic();
