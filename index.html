@@ -705,6 +705,7 @@
       { label: "-£8 Gasolina", nucleo: "PCX", cat: "Combustível", tipo: "Saída", valor: 8, desc: "Gasolina" }
     ];
 
+    /* ================= FIX: MICROFONE NATIVO & WEB ================= */
     async function ouvirVozNativa(callbackTexto, callbackStatus) {
       if (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform() && window.Capacitor.Plugins.SpeechRecognition) {
         const { SpeechRecognition } = window.Capacitor.Plugins;
@@ -720,17 +721,20 @@
           try { await SpeechRecognition.stop(); } catch (_) {}
           try { await SpeechRecognition.removeAllListeners(); } catch (_) {}
           if (callbackStatus) callbackStatus('Ouvindo...');
+          // FIX: partialResults: false com popup: true garante retorno confiável em result.matches no Android
           const result = await SpeechRecognition.start({
             language: 'pt-BR',
             maxResults: 1,
             prompt: 'Pode falar...',
-            partialResults: true,
+            partialResults: false,
             popup: true
           });
-          if (result && result.matches && result.matches.length > 0) {
-            callbackTexto(result.matches[0]);
+          if (result && result.matches && result.matches.length > 0 && result.matches[0].trim()) {
+            callbackTexto(result.matches[0].trim());
+            if (callbackStatus) callbackStatus('');
+          } else {
+            if (callbackStatus) callbackStatus('Não ouvi nada. Toque no microfone para tentar novamente.');
           }
-          if (callbackStatus) callbackStatus('');
         } catch (erro) {
           console.error('Erro no microfone nativo:', erro);
           if (callbackStatus) callbackStatus('Não ouvi nada. Toque no microfone para tentar novamente.');
@@ -752,7 +756,10 @@
         const texto = e.results[0][0].transcript;
         callbackTexto(texto);
       };
-      rec.onerror = () => { if (callbackStatus) callbackStatus('Erro ao ouvir.'); };
+      rec.onerror = (e) => {
+        const msg = e && e.error === 'not-allowed' ? 'Permissão de microfone negada.' : 'Erro ao ouvir.';
+        if (callbackStatus) callbackStatus(msg);
+      };
       rec.onend = () => { if (callbackStatus) callbackStatus(''); };
       rec.start();
     }
@@ -1211,6 +1218,9 @@
       const render = () => {
         if (auroraMode === "speaking") {
           auroraTarget = 0.35 + Math.abs(Math.sin(auroraPhase * 2.5)) * 0.55;
+        } else if (auroraMode === "listening") {
+          // FIX: Pulso suave visual enquanto escuta sem travar o microfone com getUserMedia
+          auroraTarget = 0.25 + Math.abs(Math.sin(auroraPhase * 1.8)) * 0.35;
         } else if (auroraMode === "idle") {
           auroraTarget = 0;
         }
@@ -1295,6 +1305,11 @@
     function toggleGDrawer() { document.getElementById("gDrawer")?.classList.toggle("open"); }
 
     function toggleGMic() {
+      if (falandoAgora) {
+        if (audioElevenAtual) { try { audioElevenAtual.pause(); } catch (e) {} audioElevenAtual = null; }
+        if ("speechSynthesis" in window) { try { window.speechSynthesis.cancel(); } catch (e) {} }
+        falandoAgora = false;
+      }
       gMicAtivo = !gMicAtivo;
       const btn = document.getElementById("gMicBtn");
       btn?.classList.toggle("live-glow", gMicAtivo);
@@ -1322,25 +1337,6 @@
       if (!txt) return;
       inp.value = "";
       await enviarGemini(txt, false);
-    }
-
-    async function ligarAuroraAudio() {
-      try {
-        if (!navigator.mediaDevices?.getUserMedia) return;
-        auroraStream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        auroraCtx = new (window.AudioContext || window.webkitAudioContext)();
-        const src = auroraCtx.createMediaStreamSource(auroraStream);
-        const analyser = auroraCtx.createAnalyser(); analyser.fftSize = 256; src.connect(analyser);
-        const data = new Uint8Array(analyser.frequencyBinCount);
-        const tick = () => {
-          if (!liveAtivo || !analyser) return;
-          analyser.getByteFrequencyData(data);
-          const avg = data.reduce((a, b) => a + b, 0) / data.length;
-          auroraTarget = Math.min(1, avg / 85);
-          auroraRaf = requestAnimationFrame(tick);
-        };
-        tick();
-      } catch (e) {}
     }
 
     function desligarAuroraAudio() {
@@ -1501,8 +1497,8 @@
         return;
       }
 
+      // FIX: NÃO chamar ligarAuroraAudio() aqui para não travar o microfone antes do SpeechRecognition
       const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-      ligarAuroraAudio();
       if (!SR) {
         setCalloutText("Reconhecimento de voz não suportado neste WebView.", true);
         return;
@@ -1555,6 +1551,18 @@
             document.getElementById("gMicBtn")?.classList.remove("live-glow");
             setCalloutText("Permissão de microfone negada no Android.", true);
             pararLive();
+          } else if (err === "audio-capture") {
+            encerrouComErroFatal = true;
+            gMicAtivo = false;
+            document.getElementById("gMicBtn")?.classList.remove("live-glow");
+            setCalloutText("Microfone ocupado por outro app ou não encontrado.", true);
+            pararLive();
+          } else if (err === "network") {
+            encerrouComErroFatal = true;
+            gMicAtivo = false;
+            document.getElementById("gMicBtn")?.classList.remove("live-glow");
+            setCalloutText("Sem conexão com o serviço de voz.", true);
+            pararLive();
           } else if (err === "no-speech") {
             setCalloutText("Não ouvi nada. Fale novamente...", false);
           }
@@ -1582,6 +1590,57 @@
       if ("speechSynthesis" in window) { try { window.speechSynthesis.cancel(); } catch (e) {} }
     }
 
+    /* ================= FIX: CONTEXTO COMPLETO DO BANCO DE DADOS PARA A IA ================= */
+    function montarContextoBancoDados() {
+      const hoje = hojeISO();
+      const regHoje = calDiary[hoje] || adaptarLinhaDiarioBD(hoje, {});
+      const feitoHoje = Number(regHoje.deliveroo || 0) + Number(regHoje.gorjeta || 0) + Number(regHoje.escola || 0);
+      let totalRealBD = BONUS_SEMANA0;
+      Object.values(calDiary).forEach(d => {
+        totalRealBD += Number(d.deliveroo || 0) + Number(d.gorjeta || 0) + Number(d.escola || 0);
+      });
+      const entradasLanc = lancamentos.filter(l => l.tipo === "Entrada").reduce((a, b) => a + Number(b.valor || 0), 0);
+      const saidasLanc = lancamentos.filter(l => l.tipo === "Saída").reduce((a, b) => a + Number(b.valor || 0), 0);
+      const totalEntradas = Math.max(totalRealBD, entradasLanc);
+      const saldoReal = totalEntradas - saidasLanc;
+      const livreGBP = Math.max(0, saldoReal - Number(config.cotaFixaSem || 0));
+      const limite7 = offsetISO(7);
+      const ult7Lanc = lancamentos.filter(l => normalizarDataISO(l.data) >= limite7);
+      const ult7Ent = ult7Lanc.filter(l => l.tipo === "Entrada").reduce((a, b) => a + Number(b.valor || 0), 0);
+      const ult7Sai = ult7Lanc.filter(l => l.tipo === "Saída").reduce((a, b) => a + Number(b.valor || 0), 0);
+      const metaAlvo = Number(config.metaDiaAlvo || 45);
+      const restPass = Math.max(0, Number(config.metaPassagem || 1375) - saldoReal);
+      const restViag = Math.max(0, Number(config.metaGlobal || 2796.5) - saldoReal);
+      const totalDividas = dividas.reduce((a, d) => a + Number(d.valor || 0), 0);
+      const totalFixas = fixas.reduce((a, f) => a + Number(f.valor || 0), 0);
+      const oleoRestante = (Number(pcxData.oleoUltima || 0) + Number(pcxData.oleoIntervalo || 2000)) - Number(pcxData.milhasAtual || 0);
+
+      return {
+        app: config.nomeApp,
+        aba: document.querySelector(".tab-page.active")?.id || "tab-inicio",
+        dataHoje: hoje,
+        cenario: config.cenario,
+        cambioBrl: Number(config.cambioBrl || 7.20),
+        feitoHojeGBP: Number(feitoHoje.toFixed(2)),
+        metaDiaAlvoGBP: metaAlvo,
+        faltaHoje: document.getElementById("faltaDia")?.textContent || "",
+        saldoRealGBP: Number(saldoReal.toFixed(2)),
+        totalEntradasGBP: Number(totalEntradas.toFixed(2)),
+        totalSaidasGBP: Number(saidasLanc.toFixed(2)),
+        livreBrasilGBP: Number(livreGBP.toFixed(2)),
+        ultimos7DiasEntGBP: Number(ult7Ent.toFixed(2)),
+        ultimos7DiasSaiGBP: Number(ult7Sai.toFixed(2)),
+        metaPassagemRestGBP: Number(restPass.toFixed(2)),
+        metaViagemRestGBP: Number(restViag.toFixed(2)),
+        totalDividasGBP: Number(totalDividas.toFixed(2)),
+        totalFixasGBP: Number(totalFixas.toFixed(2)),
+        pcxMilhas: Number(pcxData.milhasAtual || 0),
+        pcxOleoRestanteMi: Number(oleoRestante.toFixed(0)),
+        diasRegistradosDiario: Object.keys(calDiary).length,
+        ultimosLancamentos: lancamentos.slice(0, 5).map(l => `${normalizarDataISO(l.data)} ${l.tipo} £${Number(l.valor || 0).toFixed(2)} (${l.descricao || l.categoria})`)
+      };
+    }
+
     async function enviarGemini(textoDireto, viaLive = false) {
       const q = (textoDireto || "").trim() || (telaContextoBase64 ? "Analise o que está nesta tela e dê uma sugestão prática." : "");
       if (!q) return;
@@ -1589,15 +1648,10 @@
       chatHistorico.push({ role: "user", text: q });
 
       const key = (localStorage.getItem(GEMINI_KEY_STORAGE) || config.geminiKey || "").trim();
-      const abaAtiva = document.querySelector(".tab-page.active")?.id || "tab-inicio";
-      const contextoTela = {
-        app: config.nomeApp, aba: abaAtiva,
-        faltaHoje: document.getElementById("faltaDia").textContent,
-        cenario: config.cenario, cambioBrl: config.cambioBrl,
-        pcxMilhas: pcxData.milhasAtual || 0
-      };
+      const contextoTela = montarContextoBancoDados();
 
-      if (window.META_BR_ENV.isAppsScript && !telaContextoBase64) {
+      // FIX: Permite chamar o backend tanto no Apps Script quanto via META_BR_API_URL (Capacitor / standalone HTML)
+      if ((window.META_BR_ENV.isAppsScript || window.META_BR_ENV.apiUrl) && !telaContextoBase64) {
         const chamado = chamarBackend(
           "consultarCoachGeminiLive",
           [q, contextoTela, key],
@@ -1624,16 +1678,16 @@
     async function tentarGeminiDireto(q, contextoTela, key, viaLive, erroBackend = "") {
       if (!key) {
         const fb = erroBackend
-          ? `Backend: ${erroBackend}. Hoje: ${contextoTela.faltaHoje}.`
-          : `Hoje: ${contextoTela.faltaHoje}. PCX em ${contextoTela.pcxMilhas} milhas.`;
+          ? `Backend: ${erroBackend}. Hoje: ${contextoTela.faltaHoje} • Saldo: £${contextoTela.saldoRealGBP.toFixed(2)}.`
+          : `Hoje: ${contextoTela.faltaHoje} (feito £${contextoTela.feitoHojeGBP.toFixed(2)}). Saldo real: £${contextoTela.saldoRealGBP.toFixed(2)}. PCX: ${contextoTela.pcxMilhas} mi.`;
         setCalloutText(fb, Boolean(erroBackend));
         chatHistorico.push({ role: "model", text: fb });
         if (viaLive || autoFalar) falarTexto(fb);
         return;
       }
       try {
-        const resumo = `App ${config.nomeApp}, aba ${contextoTela.aba}, ${contextoTela.faltaHoje}, câmbio £1=R$${config.cambioBrl}, PCX ${contextoTela.pcxMilhas} mi.`;
-        const parts = [{ text: `Responda bem curto e natural em português (máx 2 frases). Contexto: ${resumo}. Pergunta: ${q}` }];
+        const resumo = `App ${contextoTela.app}, data ${contextoTela.dataHoje}, aba ${contextoTela.aba}, ${contextoTela.faltaHoje} (feito hoje £${contextoTela.feitoHojeGBP}/£${contextoTela.metaDiaAlvoGBP}), saldo real £${contextoTela.saldoRealGBP} (entradas £${contextoTela.totalEntradasGBP}, saídas £${contextoTela.totalSaidasGBP}), livre p/ Brasil £${contextoTela.livreBrasilGBP}, últimos 7 dias +£${contextoTela.ultimos7DiasEntGBP} / -£${contextoTela.ultimos7DiasSaiGBP}, falta passagem £${contextoTela.metaPassagemRestGBP}, falta viagem £${contextoTela.metaViagemRestGBP}, dívidas £${contextoTela.totalDividasGBP}, câmbio £1=R$${contextoTela.cambioBrl}, PCX ${contextoTela.pcxMilhas} mi (óleo resta ${contextoTela.pcxOleoRestanteMi} mi).`;
+        const parts = [{ text: `Responda bem curto e natural em português (máx 2 frases) usando os dados reais do usuário. Contexto: ${resumo}. Pergunta: ${q}` }];
         if (telaContextoBase64) parts.push({ inlineData: { mimeType: "image/jpeg", data: telaContextoBase64 } });
         const contents = [...chatHistorico.slice(-5).map(m => ({ role: m.role, parts: [{ text: m.text }] })), { role: "user", parts }];
         const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(key)}`, {
