@@ -1,0 +1,49 @@
+PASTA: icon/
+
+PROJETO: Meta Brasil 2027 (Gerencia-Life)
+
+
+
+Finalidade:
+
+Armazenar os ícones e imagens estáticas usadas pelo aplicativo (logo principal,
+
+atalhos, PWA/manifesto e fallbacks visuais).
+
+
+
+Boas práticas de nomes:
+
+- Use letras minúsculas, sem acentos e sem espaços (ex.: logo-app.png, icon-192.png).
+
+- Evite caracteres especiais para não quebrar links no GitHub Pages ou em WebViews.
+
+
+
+Formatos recomendados:
+
+- PNG com fundo transparente para logos e ícones de tamanho fixo (ex.: 192x192, 512x512).
+
+- SVG para ícones vetoriais leves.
+
+
+
+Como referenciar no HTML:
+
+- Prefira caminhos relativos à raiz do aplicativo (ex.: ./icon/logo-app.png).
+
+- Se o arquivo não existir no caminho informado, mantenha fallback (ex.: SVG embutido ou emoji)
+
+  para evitar ícones quebrados na tela.
+
+
+
+Observação sobre Git / GitHub:
+
+- O Git não versiona pastas vazias; mantenha ao menos um arquivo válido na pasta.
+
+- Verifique se o .gitignore não bloqueia arquivos .png ou a pasta icon/.
+
+- Em sistemas Windows/macOS, evite alterar apenas maiúsculas/minúsculas no nome do arquivo
+
+  sem confirmar o commit no repositório.
