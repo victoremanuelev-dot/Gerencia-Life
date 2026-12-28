@@ -688,39 +688,68 @@
     ];
     /* ================= FIX: MICROFONE NATIVO & WEB ================= */
     async function ouvirVozNativa(callbackTexto, callbackStatus) {
-      if (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform() && window.Capacitor.Plugins.SpeechRecognition) {
+      if (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform() && window.Capacitor.Plugins && window.Capacitor.Plugins.SpeechRecognition) {
         const { SpeechRecognition } = window.Capacitor.Plugins;
+        let textoCapturado = '';
+        let finalizado = false;
+        let timer = null;
+        const finalizar = async (motivoErro) => {
+          if (finalizado) return;
+          finalizado = true;
+          if (timer) clearTimeout(timer);
+          try { await SpeechRecognition.stop(); } catch (_) {}
+          try { await SpeechRecognition.removeAllListeners(); } catch (_) {}
+          if (textoCapturado.trim()) {
+            const finalTxt = textoCapturado.trim();
+            if (callbackTexto) callbackTexto(finalTxt);
+            if (callbackStatus) callbackStatus('');
+          } else {
+            if (typeof liveAtivo !== "undefined") liveAtivo = false;
+            if (typeof gMicAtivo !== "undefined") gMicAtivo = false;
+            document.getElementById("gMicBtn")?.classList.remove("live-glow");
+            if (typeof setAuroraMode === "function") setAuroraMode("idle");
+            if (callbackStatus) callbackStatus(motivoErro || 'Não ouvi nada. Toque no microfone para tentar novamente.');
+          }
+        };
         try {
           const perm = await SpeechRecognition.checkPermissions();
           if (perm.speechRecognition !== 'granted') {
             const req = await SpeechRecognition.requestPermissions();
             if (req.speechRecognition !== 'granted') {
-              if (typeof liveAtivo !== "undefined") liveAtivo = false;
-              if (callbackStatus) callbackStatus('Permissão de microfone negada no Android.');
+              await finalizar('Permissão de microfone negada no Android.');
               return;
             }
           }
+          const disp = await SpeechRecognition.available();
+          if (!disp || !disp.available) {
+            await finalizar('Serviço de voz indisponível neste Android.');
+            return;
+          }
           try { await SpeechRecognition.stop(); } catch (_) {}
           try { await SpeechRecognition.removeAllListeners(); } catch (_) {}
-          if (callbackStatus) callbackStatus('Ouvindo...');
+          await SpeechRecognition.addListener('partialResults', (data) => {
+            if (data && data.matches && data.matches.length > 0 && data.matches[0].trim()) {
+              textoCapturado = data.matches[0].trim();
+              if (callbackStatus) callbackStatus('Ouvindo: ' + textoCapturado);
+              if (timer) clearTimeout(timer);
+              timer = setTimeout(() => finalizar(), 1800);
+            }
+          });
+          if (callbackStatus) callbackStatus('Ouvindo... Pode falar.');
+          timer = setTimeout(() => finalizar('Tempo esgotado. Toque no microfone para tentar novamente.'), 8000);
           const result = await SpeechRecognition.start({
             language: 'pt-BR',
-            maxResults: 1,
-            prompt: 'Pode falar...',
+            maxResults: 2,
             partialResults: true,
-            popup: true
+            popup: false
           });
-          if (result && result.matches && result.matches.length > 0 && result.matches[0].trim()) {
-            callbackTexto(result.matches[0].trim());
-            if (callbackStatus) callbackStatus('');
-          } else {
-            if (typeof liveAtivo !== "undefined") liveAtivo = false;
-            if (callbackStatus) callbackStatus('Não ouvi nada. Toque no microfone para tentar novamente.');
+          if (!finalizado && result && result.matches && result.matches.length > 0 && result.matches[0].trim()) {
+            textoCapturado = result.matches[0].trim();
+            await finalizar();
           }
         } catch (erro) {
           console.error('Erro no microfone nativo:', erro);
-          if (typeof liveAtivo !== "undefined") liveAtivo = false;
-          if (callbackStatus) callbackStatus('Não ouvi nada. Toque no microfone para tentar novamente.');
+          await finalizar('Erro no microfone: ' + (erro?.message || erro));
         }
         return;
       }
@@ -737,7 +766,7 @@
       rec.onstart = () => { if (callbackStatus) callbackStatus('Ouvindo...'); };
       rec.onresult = (e) => {
         const texto = e.results[0][0].transcript;
-        callbackTexto(texto);
+        if (callbackTexto) callbackTexto(texto);
       };
       rec.onerror = (e) => {
         if (typeof liveAtivo !== "undefined") liveAtivo = false;
@@ -1490,23 +1519,23 @@
         window.Capacitor &&
         window.Capacitor.isNativePlatform &&
         window.Capacitor.isNativePlatform() &&
+        window.Capacitor.Plugins &&
         window.Capacitor.Plugins.SpeechRecognition
       ) {
         ouvirVozNativa(
           (textoReconhecido) => {
+            gMicAtivo = false;
+            liveAtivo = false;
+            document.getElementById("gMicBtn")?.classList.remove("live-glow");
+            setAuroraMode("idle");
             if (textoReconhecido && textoReconhecido.trim()) {
-              gMicAtivo = false;
-              document.getElementById("gMicBtn")?.classList.remove("live-glow");
-              setAuroraMode("idle");
               enviarGemini(textoReconhecido.trim(), true);
             }
           },
           (statusMsg) => {
             if (statusMsg) {
-              setCalloutText(
-                statusMsg,
-                statusMsg.toLowerCase().includes("erro") || statusMsg.toLowerCase().includes("negada")
-              );
+              const isErro = statusMsg.toLowerCase().includes("erro") || statusMsg.toLowerCase().includes("negada") || statusMsg.toLowerCase().includes("tempo esgotado") || statusMsg.toLowerCase().includes("não ouvi") || statusMsg.toLowerCase().includes("indisponível");
+              setCalloutText(statusMsg, isErro);
             }
           }
         );
@@ -1514,6 +1543,10 @@
       }
       const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
       if (!SR) {
+        gMicAtivo = false;
+        liveAtivo = false;
+        document.getElementById("gMicBtn")?.classList.remove("live-glow");
+        setAuroraMode("idle");
         setCalloutText("Reconhecimento de voz não suportado neste WebView.", true);
         return;
       }
