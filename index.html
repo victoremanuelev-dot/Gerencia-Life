@@ -606,6 +606,15 @@
         <div id="listaFixas" class="space-y-1.5 text-xs"></div>
       </div>
       <div class="card p-4 space-y-2">
+        <div class="text-xs font-bold">🔗 URL do Backend (Google Apps Script / exec)</div>
+        <input id="cfgApiUrl" type="url" class="field" placeholder="https://script.google.com/macros/s/.../exec" />
+        <div class="flex gap-2">
+          <button onclick="salvarApiUrl()" class="flex-1 py-2 rounded-xl bg-emerald-500/25 border border-emerald-400/40 text-xs font-bold">Salvar URL</button>
+          <button onclick="testarMemoriaIAManual()" class="px-3 py-2 rounded-xl bg-sky-500/25 border border-sky-400/40 text-xs font-bold">🧪 Testar IA_Memoria</button>
+          <button onclick="limparApiUrl()" class="px-3 py-2 rounded-xl bg-white/10 border border-white/15 text-xs font-bold">Padrão</button>
+        </div>
+      </div>
+      <div class="card p-4 space-y-2">
         <div class="text-xs font-bold">✦ Gemini API Key (para voz/odômetro)</div>
         <input id="cfgGeminiKey" type="password" class="field" placeholder="Cole sua chave AIza..." />
         <div class="flex gap-2"><button onclick="salvarGeminiKey()" class="flex-1 py-2 rounded-xl bg-sky-500/25 border border-sky-400/40 text-xs font-bold">Salvar chave</button><button onclick="limparGeminiKey()" class="px-3 py-2 rounded-xl bg-white/10 border border-white/15 text-xs font-bold">Limpar</button></div>
@@ -681,11 +690,12 @@
     <button class="nav-btn" data-tab="config" onclick="irAba('config')"><span>⚙️</span><span>Config</span></button>
   </nav>
   <script>
+    const API_URL_STORAGE = "metaBrApiUrl";
     window.META_BR_API_URL = "https://script.google.com/macros/s/AKfycbzwVeea41po0GEbE1QGceA8b9IYPCfj_mr09FpZSRoArpT6BsUkrlFjDLMpCS3M-0xw1Q/exec";
     window.META_BR_ENV = {
       isAppsScript: !!(window.google && google.script && google.script.run),
       isCapacitor: !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()),
-      apiUrl: window.META_BR_API_URL || ""
+      apiUrl: (localStorage.getItem(API_URL_STORAGE) || window.META_BR_API_URL || "").trim()
     };
     const META_BR_FILA_KEY = "meta_br_fila_sync_v1";
     function lerFilaSync() {
@@ -719,27 +729,68 @@
       );
     }
     function chamarBackend(acao, argsArray, onOk, onErr) {
-      if (window.META_BR_ENV.isAppsScript && typeof google.script.run[acao] === "function") {
-        let runner = google.script.run;
-        if (onOk) runner = runner.withSuccessHandler(onOk);
-        if (onErr) runner = runner.withFailureHandler((err) => {
-          if (acao === "salvarDiarioBD" || acao === "lancarESincronizar") enfileirarSync(acao, argsArray);
-          if (onErr) onErr(err);
-        });
-        runner[acao](...(argsArray || []));
-        return true;
+      const args = Array.isArray(argsArray) ? argsArray : [];
+      const isAppsScript = !!(window.google && google.script && google.script.run);
+      const filaPermitida = (acao === "salvarDiarioBD" || acao === "lancarESincronizar" || acao === "salvarMemoriaIA");
+
+      if (isAppsScript) {
+        const mapFn = {
+          lerDiarioBD: "lerDiarioBD",
+          salvarDiarioBD: "salvarDiarioBD",
+          lancarESincronizar: "lancarESincronizar",
+          lerMemoriaIA: "lerMemoriaIA",
+          salvarMemoriaIA: "salvarAprendizadoIA",
+          coachGemini: "consultarCoachGeminiLive",
+          consultarCoachGeminiLive: "consultarCoachGeminiLive",
+          uploadMidiaDrive: "uploadMidiaDrive",
+          analisarPrintDeliverooIA: "analisarPrintDeliverooIA",
+          criarNovaPlanilhaMissao: "criarNovaPlanilhaMissao",
+          obterCotacaoGBP_BRL: "obterCotacaoGBP_BRL",
+          falarComElevenLabs: "falarComElevenLabs"
+        };
+        const fnName = mapFn[acao] || acao;
+        if (typeof google.script.run[fnName] === "function") {
+          let runner = google.script.run;
+          runner = runner.withSuccessHandler((res) => { if (onOk) onOk(res); });
+          runner = runner.withFailureHandler((err) => {
+            if (filaPermitida) enfileirarSync(acao, args);
+            if (onErr) onErr(err);
+            else if (onOk) onOk({ ok: false, erro: (err && err.message) || String(err) });
+          });
+          runner[fnName](...args);
+          return true;
+        }
       }
-      if (window.META_BR_ENV.apiUrl) {
-        fetch(window.META_BR_ENV.apiUrl, {
+
+      const apiUrl = (
+        localStorage.getItem(API_URL_STORAGE) ||
+        (window.META_BR_ENV && window.META_BR_ENV.apiUrl) ||
+        window.META_BR_API_URL ||
+        ""
+      ).trim();
+
+      if (apiUrl) {
+        const payload = { acao, args };
+        if (acao === "salvarMemoriaIA") {
+          payload.tipo = args[0] || "nota";
+          payload.conteudo = args[1] || "";
+        } else if (acao === "lerMemoriaIA") {
+          payload.limite = args[0] || 20;
+        }
+
+        fetch(apiUrl, {
           method: "POST",
+          mode: "cors",
+          redirect: "follow",
           headers: { "Content-Type": "text/plain;charset=utf-8" },
-          body: JSON.stringify({ acao, args: argsArray || [] }),
-          redirect: "follow"
+          body: JSON.stringify(payload)
         })
-          .then(async r => {
+          .then(async (r) => {
             const raw = await r.text();
             let parsed = null;
-            try { parsed = JSON.parse(raw); } catch (_) {
+            try {
+              parsed = JSON.parse(raw);
+            } catch (_) {
               throw new Error("Resposta não-JSON do /exec (verifique deploy/permissão).");
             }
             if (!r.ok || (parsed && parsed.ok === false)) {
@@ -747,10 +798,11 @@
             }
             return parsed;
           })
-          .then(res => { if (onOk) onOk(res); })
-          .catch(err => {
-            if (acao === "salvarDiarioBD" || acao === "lancarESincronizar") enfileirarSync(acao, argsArray);
+          .then((res) => { if (onOk) onOk(res); })
+          .catch((err) => {
+            if (filaPermitida) enfileirarSync(acao, args);
             if (onErr) onErr(err);
+            else if (onOk) onOk({ ok: false, erro: (err && err.message) || String(err) });
           });
         return true;
       }
@@ -1379,10 +1431,44 @@
       document.getElementById("cfgDataPass").value = config.dataPassagem || "2027-02-08"; document.getElementById("cfgDataViag").value = config.dataViagem || "2027-04-08";
       document.getElementById("cfgMetaPass").value = config.metaPassagem || 1375; document.getElementById("cfgMetaGlob").value = config.metaGlobal || 2796.5;
       document.getElementById("cfgReservaPCX").value = config.reservaPCX || 300; document.getElementById("cfgCambioBrl").value = config.cambioBrl || 7.20;
+      const cfgApiEl = document.getElementById("cfgApiUrl");
+      if (cfgApiEl) cfgApiEl.value = localStorage.getItem(API_URL_STORAGE) || window.META_BR_API_URL || "";
       document.getElementById("cfgGeminiKey").value = localStorage.getItem(GEMINI_KEY_STORAGE) || config.geminiKey || ""; document.getElementById("modoMidiaSelect").value = modoMidiaAtual();
       document.getElementById("cfgElevenEnabled").checked = isElevenEnabled();
       document.getElementById("cfgElevenVoiceId").value = localStorage.getItem("gl_eleven_voice_id") || "";
       document.getElementById("cfgElevenKey").value = localStorage.getItem("gl_eleven_api_key") || "";
+    }
+    function salvarApiUrl() {
+      const url = (document.getElementById("cfgApiUrl")?.value || "").trim();
+      localStorage.setItem(API_URL_STORAGE, url);
+      window.META_BR_ENV.apiUrl = url || window.META_BR_API_URL || "";
+      mostrarToast("URL do Apps Script salva!");
+    }
+    function limparApiUrl() {
+      localStorage.removeItem(API_URL_STORAGE);
+      window.META_BR_ENV.apiUrl = window.META_BR_API_URL || "";
+      const cfgApiEl = document.getElementById("cfgApiUrl");
+      if (cfgApiEl) cfgApiEl.value = window.META_BR_API_URL || "";
+      mostrarToast("URL padrão restaurada.");
+    }
+    function testarMemoriaIAManual() {
+      const textoTeste = "Teste sync IA_Memoria " + new Date().toLocaleString("pt-BR");
+      mostrarToast("Enviando teste para IA_Memoria...");
+      chamarBackend(
+        "salvarMemoriaIA",
+        ["teste_app", textoTeste],
+        (res) => {
+          if (res && res.ok !== false) {
+            mostrarToast("✅ IA_Memoria gravada na planilha!");
+            setCalloutText("Teste salvo na aba IA_Memoria: " + textoTeste, false);
+          } else {
+            mostrarToast("Falha IA_Memoria: " + ((res && res.erro) || "erro desconhecido"), true);
+          }
+        },
+        (err) => {
+          mostrarToast("Erro IA_Memoria: " + ((err && err.message) || err), true);
+        }
+      );
     }
     function salvarNomes() { config.nomeApp = document.getElementById("cfgNomeApp").value.trim() || "Meta Brasil 2027"; config.nomeLivre = document.getElementById("cfgNomeLivre").value.trim() || "Livre p/ Brasil"; config.nomeObj1 = document.getElementById("cfgNomeObj1").value.trim() || "🎫 Passagem"; config.nomeObj2 = document.getElementById("cfgNomeObj2").value.trim() || "✈️ Viagem"; config.nomeCenA = document.getElementById("cfgNomeCenA").value.trim() || "A — Recesso"; config.nomeCenB = document.getElementById("cfgNomeCenB").value.trim() || "B — Escola"; salvarLocal(); atualizarTela(); mostrarToast("Nomes atualizados!"); }
     function salvarParametros() { config.cenario = document.getElementById("cfgCenario").value; config.cotaFixaSem = parseFloat(document.getElementById("cfgCotaFixaSem").value) || 0; config.metaDiaAlvo = parseFloat(document.getElementById("cfgMetaDia").value) || 45; config.metaDiaMin = parseFloat(document.getElementById("cfgMetaMin").value) || 15; config.dataPassagem = document.getElementById("cfgDataPass").value || "2027-02-08"; config.dataViagem = document.getElementById("cfgDataViag").value || "2027-04-08"; atualizarTela(); salvarLocal(); mostrarToast("Parâmetros salvos!"); }
@@ -2011,7 +2097,7 @@
         setSetupVisible(false);
         return;
       }
-      document.getElementById("setupApiUrl").value = localStorage.getItem("metaBrApiUrl") || window.META_BR_API_URL || "";
+      document.getElementById("setupApiUrl").value = localStorage.getItem(API_URL_STORAGE) || window.META_BR_API_URL || "";
       document.getElementById("setupGeminiKey").value = localStorage.getItem(GEMINI_KEY_STORAGE) || config.geminiKey || "";
       document.getElementById("setupElevenVoice").value = localStorage.getItem("gl_eleven_voice_id") || "";
       document.getElementById("setupElevenKey").value = localStorage.getItem("gl_eleven_api_key") || "";
@@ -2052,7 +2138,7 @@
       const gk = (document.getElementById("setupGeminiKey").value || "").trim();
       const ev = (document.getElementById("setupElevenVoice").value || "").trim();
       const ek = (document.getElementById("setupElevenKey").value || "").trim();
-      if (api) { localStorage.setItem("metaBrApiUrl", api); window.META_BR_API_URL = api; if (window.META_BR_ENV) window.META_BR_ENV.apiUrl = api; }
+      if (api) { localStorage.setItem(API_URL_STORAGE, api); window.META_BR_API_URL = api; if (window.META_BR_ENV) window.META_BR_ENV.apiUrl = api; }
       if (gk) { localStorage.setItem(GEMINI_KEY_STORAGE, gk); config.geminiKey = gk; }
       if (ev) localStorage.setItem("gl_eleven_voice_id", ev);
       if (ek) localStorage.setItem("gl_eleven_api_key", ek);
@@ -2068,7 +2154,7 @@
     }
     document.addEventListener("DOMContentLoaded", () => {
       carregarLocal();
-      const savedApi = localStorage.getItem("metaBrApiUrl");
+      const savedApi = localStorage.getItem(API_URL_STORAGE);
       if (savedApi) { window.META_BR_API_URL = savedApi; if (window.META_BR_ENV) window.META_BR_ENV.apiUrl = savedApi; }
       document.getElementById("inpData").value = hojeISO(); aplicarTema(config.tema || "glass");
       preencherConfigInputs(); preencherPCXInputs(); configurarFotoPainelPCX(); configurarDockArrastavel();
