@@ -301,11 +301,11 @@
           <span>Meta de Hoje (<span id="todayLabel"></span>) • <span id="cenarioBadge">Cenário A</span></span>
           <span id="semaforo" class="text-sm">🔴</span>
         </div>
-        <div id="faltaDia" class="text-3xl font-black tracking-tight">FALTA £45.00</div>
+        <div id="faltaDia" class="text-3xl font-black tracking-tight">FALTA £0.00</div>
         <div id="folgaBadge" class="hidden inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">+£0.00 de folga (abate futuros)</div>
         <div class="flex flex-wrap gap-1.5 text-[11px] font-bold">
-          <span id="estEntregas" class="rua-big px-2.5 py-1 rounded-full bg-white/10 border border-white/15">~9 entregas</span>
-          <span id="estHoras" class="rua-big px-2.5 py-1 rounded-full bg-white/10 border border-white/15">~4.3h mín.</span>
+          <span id="estEntregas" class="rua-big px-2.5 py-1 rounded-full bg-white/10 border border-white/15">~0 entregas</span>
+          <span id="estHoras" class="rua-big px-2.5 py-1 rounded-full bg-white/10 border border-white/15">~0.0h mín.</span>
           <span id="feitoHojePill" class="px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">Feito: £0.00</span>
         </div>
         <div class="space-y-1 pt-1">
@@ -314,8 +314,8 @@
             <div id="marcaMinima" title="Meta Mínima" class="absolute top-0 bottom-0 w-0.5 bg-white/90" style="left:30%"></div>
           </div>
           <div class="flex justify-between text-[9px]" style="color:var(--muted)">
-            <span id="lblMinDia">Mín: £15.00</span>
-            <span id="lblAlvoDia">Alvo: £45.00</span>
+            <span id="lblMinDia">Mín: £0.00</span>
+            <span id="lblAlvoDia">Máx: £0.00</span>
           </div>
         </div>
         <div class="text-[10px]" style="color:var(--muted)">Toque p/ Cenários e Rastreador da Semana</div>
@@ -681,17 +681,51 @@
     <button class="nav-btn" data-tab="config" onclick="irAba('config')"><span>⚙️</span><span>Config</span></button>
   </nav>
   <script>
-    window.META_BR_API_URL = "https://script.google.com/macros/s/AKfycbzg7_TG3e5lLtP2g6Tv0DNnKhs0troHg2SvEoaNRDSaBbL59xqEi3dE3y4_7hkwKuJcaQ/exec";
+    window.META_BR_API_URL = "https://script.google.com/macros/s/AKfycbzwVeea41po0GEbE1QGceA8b9IYPCfj_mr09FpZSRoArpT6BsUkrlFjDLMpCS3M-0xw1Q/exec";
     window.META_BR_ENV = {
       isAppsScript: !!(window.google && google.script && google.script.run),
       isCapacitor: !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()),
       apiUrl: window.META_BR_API_URL || ""
     };
+    const META_BR_FILA_KEY = "meta_br_fila_sync_v1";
+    function lerFilaSync() {
+      try {
+        const arr = JSON.parse(localStorage.getItem(META_BR_FILA_KEY) || "[]");
+        return Array.isArray(arr) ? arr : [];
+      } catch (_) { return []; }
+    }
+    function salvarFilaSync(fila) {
+      try { localStorage.setItem(META_BR_FILA_KEY, JSON.stringify(fila || [])); } catch (_) {}
+    }
+    function enfileirarSync(acao, argsArray) {
+      const fila = lerFilaSync();
+      fila.push({ id: "q_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6), acao, args: argsArray || [], criadoEm: new Date().toISOString() });
+      salvarFilaSync(fila);
+    }
+    function processarFilaSync() {
+      const fila = lerFilaSync();
+      if (!fila.length) return;
+      const item = fila[0];
+      chamarBackend(
+        item.acao,
+        item.args,
+        (res) => {
+          if (res && res.ok === false) return;
+          const rest = lerFilaSync().slice(1);
+          salvarFilaSync(rest);
+          if (rest.length) processarFilaSync();
+        },
+        () => {}
+      );
+    }
     function chamarBackend(acao, argsArray, onOk, onErr) {
       if (window.META_BR_ENV.isAppsScript && typeof google.script.run[acao] === "function") {
         let runner = google.script.run;
         if (onOk) runner = runner.withSuccessHandler(onOk);
-        if (onErr) runner = runner.withFailureHandler(onErr);
+        if (onErr) runner = runner.withFailureHandler((err) => {
+          if (acao === "salvarDiarioBD" || acao === "lancarESincronizar") enfileirarSync(acao, argsArray);
+          if (onErr) onErr(err);
+        });
         runner[acao](...(argsArray || []));
         return true;
       }
@@ -699,14 +733,25 @@
         fetch(window.META_BR_ENV.apiUrl, {
           method: "POST",
           headers: { "Content-Type": "text/plain;charset=utf-8" },
-          body: JSON.stringify({ acao, args: argsArray || [] })
+          body: JSON.stringify({ acao, args: argsArray || [] }),
+          redirect: "follow"
         })
           .then(async r => {
             const raw = await r.text();
-            try { return JSON.parse(raw); } catch (_) { return { ok: false, erro: raw || "Resposta não-JSON" }; }
+            let parsed = null;
+            try { parsed = JSON.parse(raw); } catch (_) {
+              throw new Error("Resposta não-JSON do /exec (verifique deploy/permissão).");
+            }
+            if (!r.ok || (parsed && parsed.ok === false)) {
+              throw new Error((parsed && parsed.erro) || ("HTTP " + r.status));
+            }
+            return parsed;
           })
           .then(res => { if (onOk) onOk(res); })
-          .catch(err => { if (onErr) onErr(err); });
+          .catch(err => {
+            if (acao === "salvarDiarioBD" || acao === "lancarESincronizar") enfileirarSync(acao, argsArray);
+            if (onErr) onErr(err);
+          });
         return true;
       }
       return false;
@@ -1134,9 +1179,11 @@
               calDiary[n] = { ...(calDiary[n] || {}), ...adaptarLinhaDiarioBD(n, reg) };
             });
           }
+          processarFilaSync();
           salvarLocal(); atualizarTela(); AgendaModulo.iniciar(calDiary);
-          badge.textContent = "● Online";
-          mostrarToast("Diario_BD sincronizado!");
+          const pend = lerFilaSync().length;
+          badge.textContent = pend > 0 ? `● Pend: ${pend}` : "● Online";
+          mostrarToast(pend > 0 ? `Sincronizado (${pend} pendente na fila)` : "Diario_BD sincronizado!");
         },
         (err) => { badge.textContent = "● Erro"; mostrarToast("Erro: " + ((err && err.message) || err), true); }
       );
@@ -1170,29 +1217,53 @@
       const entradasLanc = lancamentos.filter(l => l.tipo === "Entrada").reduce((a, b) => a + Number(b.valor || 0), 0);
       const saidasLanc = lancamentos.filter(l => l.tipo === "Saída").reduce((a, b) => a + Number(b.valor || 0), 0);
       const saldoExibir = Math.max(totalRealBD, entradasLanc) - saidasLanc;
+
       const rate = isSim ? Number(document.getElementById("simRate").value) : Number(config.cambioBrl || 7.20);
-      document.getElementById("simRateLbl").textContent = "R$ " + rate.toFixed(2); document.getElementById("rateDisplay").textContent = "R$ " + rate.toFixed(2);
-      const simDaily = Number(document.getElementById("simDaily")?.value || 45); document.getElementById("simDailyLbl").textContent = "£" + simDaily;
-      const metaAlvo = Number(config.metaDiaAlvo || 45), metaMin = Number(config.metaDiaMin || 15);
-      const falta = Math.max(0, metaAlvo - feitoHoje), folga = Math.max(0, feitoHoje - metaAlvo);
+      document.getElementById("simRateLbl").textContent = "R$ " + rate.toFixed(2);
+      document.getElementById("rateDisplay").textContent = "R$ " + rate.toFixed(2);
+      const simDaily = Number(document.getElementById("simDaily")?.value || 45);
+      document.getElementById("simDailyLbl").textContent = "£" + simDaily;
+
+      const totalProj = isSim ? saldoExibir + (simDaily * 7) : saldoExibir;
+      const livreGBP = Math.max(0, totalProj - Number(config.cotaFixaSem || 0));
+      document.getElementById("livreBrasilBRL").textContent = fmtBRLFromGBP(livreGBP);
+      document.getElementById("livreBrasilSub").textContent = `Desc. ${fmtGBP(config.cotaFixaSem, true)}/sem fixas`;
+
+      const dPass = daysUntil(config.dataPassagem || "2027-02-08");
+      const dViag = daysUntil(config.dataViagem || "2027-04-08");
+      const restPass = Math.max(0, Number(config.metaPassagem || 1375) - totalProj);
+      const restViag = Math.max(0, Number(config.metaGlobal || 2796.5) - totalProj);
+
+      // Meta diária recalculada: Mín = Passagem/dia | Máx/Alvo = Passagem/dia + Viagem/dia
+      const passDia = restPass / dPass;
+      const viagDia = restViag / dViag;
+      const metaMin = passDia;
+      const metaAlvo = passDia + viagDia;
+
+      const falta = Math.max(0, metaAlvo - feitoHoje);
+      const folga = Math.max(0, feitoHoje - metaAlvo);
+
       document.getElementById("cenarioBadge").textContent = config.cenario === "A" ? (config.nomeCenA || "A — Recesso") : (config.nomeCenB || "B — Escola");
       document.getElementById("faltaDia").textContent = falta > 0 ? "FALTA " + fmtGBP(falta, true) : "META BATIDA!";
-      const fb = document.getElementById("folgaBadge"); fb.classList.toggle("hidden", folga <= 0); fb.textContent = `+${fmtGBP(folga, true)} de folga (abate futuros)`;
+      const fb = document.getElementById("folgaBadge");
+      fb.classList.toggle("hidden", folga <= 0);
+      fb.textContent = `+${fmtGBP(folga, true)} de folga (abate futuros)`;
       document.getElementById("semaforo").textContent = feitoHoje >= metaAlvo ? "🟢" : (feitoHoje >= metaMin ? "🟡" : "🔴");
       document.getElementById("estEntregas").textContent = falta > 0 ? `~${Math.ceil(falta / 5.5)} entregas` : "0 entregas";
       document.getElementById("estHoras").textContent = falta > 0 ? `~${(falta / 10.5).toFixed(1)}h mín.` : "Concluído";
       document.getElementById("feitoHojePill").textContent = "Feito: " + fmtGBP(feitoHoje);
-      document.getElementById("barDia").style.width = Math.min(100, (feitoHoje / Math.max(1, metaAlvo)) * 100) + "%";
-      document.getElementById("marcaMinima").style.left = Math.min(95, (metaMin / Math.max(1, metaAlvo)) * 100) + "%";
-      document.getElementById("lblMinDia").textContent = "Mín: " + fmtGBP(metaMin, true); document.getElementById("lblAlvoDia").textContent = "Alvo: " + fmtGBP(metaAlvo, true);
-      const totalProj = isSim ? saldoExibir + (simDaily * 7) : saldoExibir;
-      const livreGBP = Math.max(0, totalProj - Number(config.cotaFixaSem || 0));
-      document.getElementById("livreBrasilBRL").textContent = fmtBRLFromGBP(livreGBP); document.getElementById("livreBrasilSub").textContent = `Desc. ${fmtGBP(config.cotaFixaSem, true)}/sem fixas`;
-      const dPass = daysUntil(config.dataPassagem || "2027-02-08"), dViag = daysUntil(config.dataViagem || "2027-04-08");
-      const restPass = Math.max(0, Number(config.metaPassagem || 1375) - totalProj), restViag = Math.max(0, Number(config.metaGlobal || 2796.5) - totalProj);
-      document.getElementById("cdPassDias").textContent = dPass + "d"; document.getElementById("cdViagDias").textContent = dViag + "d";
-      document.getElementById("passagemRest").textContent = fmtGBP(-restPass, true); document.getElementById("viagemRest").textContent = fmtGBP(-restViag, true);
-      document.getElementById("metaPassDia").textContent = `${fmtGBP(restPass / dPass, true)}/dia`; document.getElementById("metaGlobDia").textContent = `${fmtGBP(restViag / dViag, true)}/dia`;
+      document.getElementById("barDia").style.width = Math.min(100, (feitoHoje / Math.max(0.01, metaAlvo)) * 100) + "%";
+      document.getElementById("marcaMinima").style.left = Math.min(95, (metaMin / Math.max(0.01, metaAlvo)) * 100) + "%";
+      document.getElementById("lblMinDia").textContent = "Mín: " + fmtGBP(metaMin, true);
+      document.getElementById("lblAlvoDia").textContent = "Máx: " + fmtGBP(metaAlvo, true);
+
+      document.getElementById("cdPassDias").textContent = dPass + "d";
+      document.getElementById("cdViagDias").textContent = dViag + "d";
+      document.getElementById("passagemRest").textContent = fmtGBP(-restPass, true);
+      document.getElementById("viagemRest").textContent = fmtGBP(-restViag, true);
+      document.getElementById("metaPassDia").textContent = `${fmtGBP(passDia, true)}/dia`;
+      document.getElementById("metaGlobDia").textContent = `${fmtGBP(viagDia, true)}/dia`;
+
       document.getElementById("saldoReal").textContent = fmtGBP(saldoExibir); document.getElementById("saldoBRL").textContent = "≈ " + fmtBRLFromGBP(saldoExibir);
       document.getElementById("totalEntradas").textContent = fmtGBP(Math.max(totalRealBD, entradasLanc)); document.getElementById("totalSaidas").textContent = fmtGBP(saidasLanc);
       const metaPrincipal = Math.max(1, Number(config.metaGlobal || 2796.5));
@@ -1286,7 +1357,7 @@
     function adicionarFixa() { const nome = (document.getElementById("fixaNome").value || "").trim(), valor = parseFloat(document.getElementById("fixaValor").value) || 0; if (!nome || valor <= 0) return; fixas.push({ nome, valor }); document.getElementById("fixaNome").value = ""; document.getElementById("fixaValor").value = ""; renderFixas(); salvarLocal(); }
     function lancarFixa(i) { const f = fixas[i]; if (f) lancarRapido("Casa", "Fixa", "Saída", f.valor, f.nome); }
     function removerFixa(i) { fixas.splice(i, 1); renderFixas(); salvarLocal(); }
-    function registrarLancamentoEmTudo(item) { const itemNorm = { ...item, data: normalizarDataISO(item.data || hojeISO()), valor: Number(item.valor || 0) }; lancamentos.unshift(itemNorm); const d = calDiary[itemNorm.data] || adaptarLinhaDiarioBD(itemNorm.data, { dataISO: itemNorm.data }); if (itemNorm.tipo === "Entrada") { d.status = "Realizado"; const cat = (itemNorm.categoria || "").toLowerCase(); if (cat.includes("escola") || itemNorm.nucleo === "Escola") d.escola = Number(d.escola || 0) + itemNorm.valor; else if (cat.includes("gorjeta")) d.gorjeta = Number(d.gorjeta || 0) + itemNorm.valor; else { d.deliveroo = Number(d.deliveroo || 0) + itemNorm.valor; d.delivQtd = Number(d.delivQtd || 0) + 1; } } calDiary[itemNorm.data] = d; salvarLocal(); atualizarTela(); AgendaModulo.iniciar(calDiary); chamarBackend("lancarESincronizar", [itemNorm]); mostrarToast(`+${fmtGBP(itemNorm.valor, true)} salvo!`); }
+    function registrarLancamentoEmTudo(item) { const itemDataISO = normalizarDataISO(item.dataISO || item.data || hojeISO()); const itemNorm = { ...item, data: itemDataISO, dataISO: itemDataISO, valor: Number(item.valor || 0) }; lancamentos.unshift(itemNorm); const d = calDiary[itemNorm.data] || adaptarLinhaDiarioBD(itemNorm.data, { dataISO: itemNorm.data }); if (itemNorm.tipo === "Entrada") { d.status = "Realizado"; const cat = (itemNorm.categoria || "").toLowerCase(); if (cat.includes("escola") || itemNorm.nucleo === "Escola") d.escola = Number(d.escola || 0) + itemNorm.valor; else if (cat.includes("gorjeta")) d.gorjeta = Number(d.gorjeta || 0) + itemNorm.valor; else { d.deliveroo = Number(d.deliveroo || 0) + itemNorm.valor; d.delivQtd = Number(d.delivQtd || 0) + 1; } } calDiary[itemNorm.data] = d; salvarLocal(); atualizarTela(); AgendaModulo.iniciar(calDiary); chamarBackend("lancarESincronizar", [itemNorm]); mostrarToast(`+${fmtGBP(itemNorm.valor, true)} salvo!`); }
     function lancarRapido(nucleo, categoria, tipo, valor, descricao) { registrarLancamentoEmTudo({ data: hojeISO(), nucleo, categoria, tipo, valor: Number(valor), descricao }); }
     function salvarLancamentoForm() { const data = normalizarDataISO(document.getElementById("inpData").value || hojeISO()), tipo = document.getElementById("inpTipo").value, nucleo = document.getElementById("inpNucleo").value, categoria = document.getElementById("inpCategoria").value || "Geral", valor = parseFloat(document.getElementById("inpValor").value) || 0, descricao = document.getElementById("inpDesc").value || categoria; if (valor <= 0) return mostrarToast("Informe um valor.", true); registrarLancamentoEmTudo({ data, nucleo, categoria, tipo, valor, descricao }); document.getElementById("inpValor").value = ""; document.getElementById("inpDesc").value = ""; irAba("inicio"); }
     function abrirExtrato(filtro) { filtroExtratoAtual = filtro; document.getElementById("extratoTitulo").textContent = `Extrato • ${filtro}`; const lista = lancamentos.map((l, idx) => ({ ...l, data: normalizarDataISO(l.data), idx })).filter(l => filtro === "Todos" || l.tipo === filtro); document.getElementById("extratoLista").innerHTML = lista.length ? lista.map(l => `<div class="flex items-center justify-between p-2 rounded-xl bg-black/15 border border-white/10"><div><div class="font-bold">${l.descricao || l.categoria}</div><div class="text-[10px] opacity-70">${l.data} • ${l.nucleo}</div></div><div class="flex items-center gap-2"><strong class="${l.tipo === 'Entrada' ? 'text-emerald-400' : 'text-rose-400'}">${l.tipo === 'Entrada' ? '+' : '-'}${fmtGBP(l.valor, true)}</strong><button onclick="excluirLancamentoItem(${l.idx}, '${filtro}')" class="px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 text-[10px]">🗑️</button></div></div>`).join("") : `<div class="opacity-70">Sem lançamentos.</div>`; document.getElementById("modalExtrato").classList.add("active"); }
@@ -1806,34 +1877,38 @@
       if (!q) return;
       setCalloutText("Pensando...", false);
       chatHistorico.push({ role: "user", text: q });
-      if (/\b(lembr[ae]|anot[ae]|salv[ae]|guard[ae]|registr[ae]|mem[óo]ria)\b/i.test(q)) {
+      const pediuMemoria = /\b(lembr[ae]|anot[ae]|salv[ae]|guard[ae]|registr[ae]|mem[óo]ria)\b/i.test(q);
+      if (pediuMemoria) {
         registrarMemoriaIA("Usuario", q);
       }
       const key = (localStorage.getItem(GEMINI_KEY_STORAGE) || config.geminiKey || "").trim();
       const contextoTela = montarContextoBancoDados();
-      if ((window.META_BR_ENV.isAppsScript || window.META_BR_ENV.apiUrl) && !telaContextoBase64) {
+      const imgB64 = telaContextoBase64 || "";
+      const imgMime = imgB64 ? "image/jpeg" : "";
+      if (window.META_BR_ENV.isAppsScript || window.META_BR_ENV.apiUrl) {
         const chamado = chamarBackend(
           "consultarCoachGeminiLive",
-          [q, contextoTela, key],
+          [q, contextoTela, key, imgB64, imgMime],
           (res) => {
             const respTxt = res && (res.resposta || res.texto || res.mensagem || "");
             if (res && res.ok && String(respTxt).trim()) {
+              telaContextoBase64 = "";
               setCalloutText(respTxt, false);
               chatHistorico.push({ role: "model", text: respTxt });
               falarTexto(respTxt);
             } else {
-              tentarGeminiDireto(q, contextoTela, key, viaLive, (res && res.erro) || "");
+              tentarGeminiDireto(q, contextoTela, key, viaLive, (res && res.erro) || "", pediuMemoria, imgB64);
             }
           },
           (err) => {
-            tentarGeminiDireto(q, contextoTela, key, viaLive, (err && err.message) || "");
+            tentarGeminiDireto(q, contextoTela, key, viaLive, (err && err.message) || "", pediuMemoria, imgB64);
           }
         );
         if (chamado) return;
       }
-      tentarGeminiDireto(q, contextoTela, key, viaLive, "");
+      tentarGeminiDireto(q, contextoTela, key, viaLive, "", pediuMemoria, imgB64);
     }
-    async function tentarGeminiDireto(q, contextoTela, key, viaLive, erroBackend = "") {
+    async function tentarGeminiDireto(q, contextoTela, key, viaLive, erroBackend = "", pediuMemoria = false, imgB64 = "") {
       if (!key) {
         const fb = erroBackend
           ? `Backend: ${erroBackend}. Hoje: ${contextoTela.faltaHoje} • Saldo: £${contextoTela.saldoRealGBP.toFixed(2)}.`
@@ -1847,7 +1922,7 @@
         const memResumo = (contextoTela.iaMemorias || []).map(m => `[${m.dataHora} - ${m.tipo}] ${m.conteudo}`).join(" | ");
         const resumo = `App ${contextoTela.app}, data ${contextoTela.dataHoje}, aba ${contextoTela.aba}, ${contextoTela.faltaHoje} (feito hoje £${contextoTela.feitoHojeGBP}/£${contextoTela.metaDiaAlvoGBP}), saldo real £${contextoTela.saldoRealGBP} (entradas £${contextoTela.totalEntradasGBP}, saídas £${contextoTela.totalSaidasGBP}), livre p/ Brasil £${contextoTela.livreBrasilGBP}, últimos 7 dias +£${contextoTela.ultimos7DiasEntGBP} / -£${contextoTela.ultimos7DiasSaiGBP}, falta passagem £${contextoTela.metaPassagemRestGBP}, falta viagem £${contextoTela.metaViagemRestGBP}, dívidas £${contextoTela.totalDividasGBP}, câmbio £1=R$${contextoTela.cambioBrl}, PCX ${contextoTela.pcxMilhas} mi (óleo resta ${contextoTela.pcxOleoRestanteMi} mi). Memórias: ${memResumo || "nenhuma"}.`;
         const parts = [{ text: `Responda bem curto e natural em português (máx 2 frases) usando os dados reais do usuário. Contexto: ${resumo}. Pergunta: ${q}` }];
-        if (telaContextoBase64) parts.push({ inlineData: { mimeType: "image/jpeg", data: telaContextoBase64 } });
+        if (imgB64) parts.push({ inlineData: { mimeType: "image/jpeg", data: imgB64 } });
         const contents = [...chatHistorico.slice(-5).map(m => ({ role: m.role, parts: [{ text: m.text }] })), { role: "user", parts }];
         const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(key)}`, {
           method: "POST",
@@ -1861,8 +1936,10 @@
           setCalloutText(msgErro, true);
           return;
         }
+        telaContextoBase64 = "";
         setCalloutText(txt, false);
         chatHistorico.push({ role: "model", text: txt });
+        if (pediuMemoria) registrarMemoriaIA("Fallback", `${q} -> ${txt}`);
         falarTexto(txt);
       } catch (e) {
         const msg = erroBackend || "Erro ao conectar com a IA.";
